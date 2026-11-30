@@ -72,6 +72,8 @@ fun SettingsDialog(
     modifier: Modifier = Modifier,
     properties: DialogProperties = DialogProperties(usePlatformDefaultWidth = false),
     actions: List<SettingsDialogAction> = emptyList(),
+    actionTextStyle: androidx.compose.ui.text.TextStyle? = null,
+    actionHorizontalPadding: Dp = 16.dp,
     presentation: SettingsDialogPresentation = SettingsDialogPresentation.Confirmation,
     message: String? = null,
     content: @Composable ColumnScope.() -> Unit,
@@ -184,7 +186,8 @@ fun SettingsDialog(
                     }
                     if (actions.isNotEmpty()) SettingsDialogActions(actions,
                         Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp,
-                            top = if (textEntry) 0.dp else 16.dp), textEntry)
+                            top = if (textEntry) 0.dp else 16.dp), textEntry, actionTextStyle,
+                        actionHorizontalPadding)
                 }
             }
         }
@@ -193,7 +196,8 @@ fun SettingsDialog(
 
 /** kw.h/j: equal integer slots when natural labels fit; otherwise a vertical list. */
 @Composable
-private fun SettingsDialogActions(actions: List<SettingsDialogAction>, modifier: Modifier, textEntry: Boolean) {
+private fun SettingsDialogActions(actions: List<SettingsDialogAction>, modifier: Modifier, textEntry: Boolean,
+    actionTextStyle: androidx.compose.ui.text.TextStyle?, actionHorizontalPadding: Dp) {
     val colors = MaterialTheme.colorScheme
     val density = LocalDensity.current
     Layout(modifier = modifier, content = {
@@ -207,12 +211,12 @@ private fun SettingsDialogActions(actions: List<SettingsDialogAction>, modifier:
                     contentColor = tint.copy(alpha = tint.alpha * if (textEntry || action.enabled) 1f else .4f)) {
                     Box(Modifier.defaultMinSize(minWidth = if (textEntry) 42.dp else Dp.Unspecified,
                         minHeight = if (textEntry) 36.dp else 40.dp)
-                        .padding(horizontal = if (textEntry) 4.dp else 16.dp,
+                        .padding(horizontal = if (textEntry) 4.dp else actionHorizontalPadding,
                             vertical = if (textEntry) 0.dp else 8.dp),
                         contentAlignment = if (textEntry) PlatformTextCenter else Alignment.Center) {
                         if (textEntry) SettingsDialogActionMeasure(action.label, Modifier.fillMaxWidth())
                         else Text(action.label, modifier = Modifier,
-                            style = SettingsStyle.RowTitle.copy(fontSize = if (textEntry) 17.sp else 18.sp,
+                            style = actionTextStyle ?: SettingsStyle.RowTitle.copy(fontSize = 18.sp,
                             fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
                             textMotion = TextMotion.Animated,
                             platformStyle = PlatformTextStyle(includeFontPadding = textEntry)))

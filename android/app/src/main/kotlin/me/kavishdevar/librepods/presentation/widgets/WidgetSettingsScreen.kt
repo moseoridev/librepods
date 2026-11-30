@@ -236,6 +236,8 @@ internal fun WidgetSettingsScreen(
                 title = null,
                 message = stringResource(R.string.widget_unsaved_changes),
                 onDismissRequest = { onDiscardDecision(false, false) },
+                actionTextStyle = SettingsStyle.RowTitle.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold),
+                actionHorizontalPadding = 8.dp,
                 actions = listOf(
                     me.kavishdevar.librepods.ui.components.SettingsDialogAction(
                         stringResource(R.string.widget_dialog_cancel),
