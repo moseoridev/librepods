@@ -42,6 +42,7 @@ fun SettingsList(
     modifier: Modifier = Modifier,
     title: String? = null,
     description: String? = null,
+    containerColor: Color = MaterialTheme.colorScheme.surface,
     clipEdgePaint: Boolean = false,
     content: @Composable SettingsListScope.() -> Unit
 ) {
@@ -65,7 +66,7 @@ fun SettingsList(
         }
         Column(
             Modifier.fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surface, SettingsStyle.GroupShape)
+                .background(containerColor, SettingsStyle.GroupShape)
                 .then(groupClip)
         ) {
             scope.items.forEachIndexed { index, item ->

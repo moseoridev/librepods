@@ -67,7 +67,7 @@ enum class SettingsDialogPresentation { Confirmation, TextEntry, Selection }
 @Composable
 fun SettingsDialog(
     visible: Boolean,
-    title: String,
+    title: String?,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     properties: DialogProperties = DialogProperties(usePlatformDefaultWidth = false),
@@ -161,12 +161,14 @@ fun SettingsDialog(
                 contentColor = MaterialTheme.colorScheme.onSurface) {
                 Column(Modifier.padding(top = 24.dp, bottom = 20.dp)) {
                     // The native dialog merges its title into the theme's on-device family.
-                    if (textEntry) SettingsDialogTitle(title, Modifier.fillMaxWidth()
-                        .padding(start = 24.dp, end = 24.dp, bottom = 16.dp))
-                    else Text(title, style = SettingsStyle.RowTitle.copy(fontWeight = FontWeight.SemiBold,
-                        fontSize = 17.sp, textMotion = TextMotion.Static,
-                        platformStyle = PlatformTextStyle(includeFontPadding = false)),
-                        modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 12.dp))
+                    if (title != null) {
+                        if (textEntry) SettingsDialogTitle(title, Modifier.fillMaxWidth()
+                            .padding(start = 24.dp, end = 24.dp, bottom = 16.dp))
+                        else Text(title, style = SettingsStyle.RowTitle.copy(fontWeight = FontWeight.SemiBold,
+                            fontSize = 17.sp, textMotion = TextMotion.Static,
+                            platformStyle = PlatformTextStyle(includeFontPadding = false)),
+                            modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 12.dp))
+                    }
                     message?.let {
                         Text(it, Modifier.padding(horizontal = 24.dp),
                             style = SettingsStyle.RowTitle.copy(fontSize = 14.sp),

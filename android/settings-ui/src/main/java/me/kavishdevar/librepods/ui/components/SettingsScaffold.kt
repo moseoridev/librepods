@@ -45,6 +45,8 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
@@ -90,6 +92,15 @@ fun SettingsScaffold(
     background: (@Composable () -> Unit)? = null,
     // A caller with a fixed padded viewport can keep all scrolling content below this band.
     contentBelowTopFade: Boolean = false,
+    // A screen whose fixed hero sits above an independently scrolling body supplies both;
+    // the fade then wraps only the scrolling viewport instead of the whole content.
+    fixedContent: (@Composable () -> Unit)? = null,
+    viewportFade: (@Composable (canScrollForward: Boolean) -> Modifier)? = null,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+    titleStyle: TextStyle = SettingsStyle.CompactTitle,
+    titleOffset: androidx.compose.ui.unit.Dp = 0.dp,
+    compactToolbarTopPadding: androidx.compose.ui.unit.Dp? = null,
+    keepTitleWhenScrolled: Boolean = false,
     content: @Composable () -> Unit
 ) {
     // The bottom fading edge is the scaffold's own, not the caller's: the original enables it from
@@ -102,7 +113,7 @@ fun SettingsScaffold(
     val compact = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE &&
         LocalWindowInfo.current.containerSize.height < 580
     // The source token comes from a resource with default 0dp and h442dp 4dp.
-    val toolbarTopPadding = if (configuration.screenHeightDp >= 442) 4.dp else 0.dp
+    val toolbarTopPadding = compactToolbarTopPadding ?: if (configuration.screenHeightDp >= 442) 4.dp else 0.dp
     // bm.r case 9 passes this base offset to both wm.i3's Box and toolbar row.
     val toolbarOffset = if (configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) (-2).dp else (-4).dp
     // kw.t.D measures the full compact toolbar row. The two source padding/
@@ -182,7 +193,7 @@ fun SettingsScaffold(
             // rounds when measured. Keep both conversions at fractional density.
             Scaffold(modifier = Modifier.padding(bottom = 198.dp * header.fraction)
                 .fillMaxSize().offset { IntOffset(0, (range * header.fraction).toInt()) },
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                containerColor = containerColor,
                 snackbarHost = { SnackbarHost(snackbarHostState) },
                 topBar = {
                     if (visible) {
@@ -204,7 +215,7 @@ fun SettingsScaffold(
                                 ) else Modifier)) {
                             // Retain the measured inset, but remove hidden input nodes so the
                             // content beneath the header can receive touches during scrolling.
-                            if (!scrolled) {
+                            if (!scrolled || keepTitleWhenScrolled) {
                             Row(Modifier.align(Alignment.TopStart)
                                 .semantics { isTraversalGroup = true }.fillMaxWidth().height(headerRowHeight)
                                     .offset(y = toolbarOffset),
@@ -231,7 +242,8 @@ fun SettingsScaffold(
                                     val density = LocalDensity.current
                                     CompositionLocalProvider(LocalDensity provides Density(density.density,
                                         if (subtitle != null) 1f else density.fontScale.coerceAtMost(1.3f))) {
-                                        Text(title, style = SettingsStyle.CompactTitle,
+                                        Text(title, style = titleStyle,
+                                            modifier = Modifier.offset(y = titleOffset),
                                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         subtitle?.let { Text(it, style = SettingsStyle.CompactSubtitle,
                                             color = MaterialTheme.colorScheme.toolbarSubtitle,
@@ -288,6 +300,7 @@ fun SettingsScaffold(
                     }
                     val contentFade = when {
                         !visible -> Modifier
+                        fixedContent != null -> Modifier
                         contentBelowTopFade -> Modifier.settingsStaticTopFade()
                         else -> Modifier.settingsContentFade(
                             sourceScroll?.canScrollForward ?: scrollHolder.canScrollForward)
@@ -296,7 +309,21 @@ fun SettingsScaffold(
                         .then(if (visible && sourceScroll == null) Modifier.padding(contentPadding) else Modifier)
                         .fillMaxSize()) {
                         CompositionLocalProvider(LocalSettingsScrollState provides scrollHolder) {
-                            if (sourceScroll == null) content() else {
+                            if (sourceScroll == null) content()
+                            else if (fixedContent != null) {
+                                // A fixed hero scopes the fade and the scroll to the body alone.
+                                Column(Modifier.fillMaxSize()
+                                    .then(if (visible) Modifier.padding(contentPadding) else Modifier)) {
+                                    fixedContent()
+                                    val fade = if (viewportFade != null)
+                                        viewportFade(scrollHolder.canScrollForward) else Modifier
+                                    Box(Modifier.weight(1f).fillMaxWidth().then(fade)) {
+                                        Column(Modifier.fillMaxSize().verticalScroll(sourceScroll)) {
+                                            content()
+                                        }
+                                    }
+                                }
+                            } else {
                                 // Insets are inside the scroll container, so content can pass beneath
                                 // the header. Keep the source's navigation inset plus 20dp end space.
                                 val scrollPadding = PaddingValues(

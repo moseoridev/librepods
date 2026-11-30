@@ -6,6 +6,7 @@ import android.graphics.RuntimeShader
 import android.graphics.RuntimeXfermode
 import android.os.Build
 import android.provider.Settings
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.material3.MaterialTheme
@@ -20,11 +21,13 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.drawWithCache
+import kotlin.math.roundToInt
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInWindow
@@ -308,6 +311,44 @@ private const val SharedMain = """
         return half4(faded.rgb, faded.a);
     }
 """
+
+/**
+ * SESL's extra NestedScrollView fading edge over a Compose viewport. The scroll body may extend
+ * past the visible box ([overhang]); the band then stays at full height, as `v5.k.j` does.
+ */
+@Composable
+fun Modifier.settingsExtraBottomFade(background: Color, scrollState: ScrollState,
+    overhang: Boolean, maxBand: Dp = 120.dp, horizontalInset: Int = 0): Modifier {
+    val paint = remember(background) { settingsBottomFadePaint(background.toArgb(), .04f, .35f, .6f) }
+    val shader = remember(paint) { checkNotNull(paint.shader) }
+    val matrix = remember { android.graphics.Matrix() }
+    return drawWithCache {
+        val limit = minOf(maxBand.roundToPx(), size.height.toInt() / 2)
+        onDrawWithContent {
+            drawContent()
+            val range = scrollState.maxValue
+            val remaining = (range - scrollState.value).coerceAtLeast(0)
+            val band = when {
+                overhang -> limit
+                remaining == 0 -> 0
+                range < limit -> (remaining.toFloat() / range * limit).roundToInt()
+                else -> minOf(remaining, limit)
+            }
+            if (band == 0) return@onDrawWithContent
+            matrix.setScale(-1f, -band.toFloat())
+            matrix.postTranslate(0f, size.height)
+            shader.setLocalMatrix(matrix)
+            drawIntoCanvas { canvas ->
+                val native = canvas.nativeCanvas
+                native.save()
+                native.translate(horizontalInset.toFloat(), 0f)
+                native.clipRect(0f, 0f, size.width - 2 * horizontalInset, size.height)
+                native.drawRect(0f, size.height - band, size.width - 2 * horizontalInset, size.height, paint)
+                native.restore()
+            }
+        }
+    }
+}
 
 /**
  * Paint for SESL's extra NestedScrollView fading edge. Shader y runs from zero at the viewport
