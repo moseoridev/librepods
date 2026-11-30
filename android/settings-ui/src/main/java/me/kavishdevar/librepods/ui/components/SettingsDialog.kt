@@ -61,7 +61,7 @@ data class SettingsDialogAction(
 )
 
 /** The native Compose prompt and the platform text-entry prompt have distinct metrics. */
-enum class SettingsDialogPresentation { Confirmation, TextEntry, Selection }
+enum class SettingsDialogPresentation { Confirmation, TextEntry, Selection, Alert }
 
 /** Caller-owned visibility and actions; no automatic confirmation or dismissal. */
 @Composable
@@ -83,8 +83,13 @@ fun SettingsDialog(
     val density = LocalDensity.current
     val textEntry = presentation == SettingsDialogPresentation.TextEntry
     val selection = presentation == SettingsDialogPresentation.Selection
+    val alert = presentation == SettingsDialogPresentation.Alert
     val entryMetrics = settingsTextEntryMetrics(configuration)
-    val outerVertical = if (textEntry) 8.dp else 16.dp
+    val outerVertical = when {
+        textEntry -> 8.dp
+        alert -> 7.63.dp
+        else -> 16.dp
+    }
     // wm.k0 uses the host's available constraints, rather than rounded screen dp.
     BoxWithConstraints {
         val heightLimit = (maxHeight - 16.dp).coerceAtLeast(0.dp) *
@@ -94,7 +99,12 @@ fun SettingsDialog(
             val dark = settingsIsDarkTheme()
             var blurred by remember(view) { mutableStateOf(false) }
             val cornerPx = with(density) { if (textEntry) entryMetrics.radius.roundToPx().toFloat() else 26.dp.toPx() }
-            val surfaceColor = if (dark) Color(0xFF252528) else Color(0xFFFCFCFF)
+            val surfaceColor = when {
+                alert && dark -> Color(0xFF393939)
+                alert -> Color(0xFFEEEEEE)
+                dark -> Color(0xFF252528)
+                else -> Color(0xFFFCFCFF)
+            }
             val platformBackground = remember(textEntry, surfaceColor, cornerPx) {
                 if (textEntry) settingsDialogBackground(surfaceColor.toArgb(), cornerPx) else null
             }
@@ -112,7 +122,7 @@ fun SettingsDialog(
                 // The platform window background supplies its own content insets.
                 parent?.setPadding(if (textEntry) 0 else horizontal, if (textEntry) 0 else vertical,
                     if (textEntry) 0 else horizontal, if (textEntry) 0 else vertical)
-                blurred = !textEntry && SettingsWindowBlur.apply(view, dark, cornerPx)
+                blurred = !textEntry && !alert && SettingsWindowBlur.apply(view, dark, cornerPx)
                 val window = (parent as? DialogWindowProvider)?.window
                 val decor = window?.decorView
                 val oldBackground = decor?.background
@@ -149,7 +159,16 @@ fun SettingsDialog(
                         parent.setPadding(oldPadding[0], oldPadding[1], oldPadding[2], oldPadding[3])
                 }
             }
-            SideEffect { (view.parent as? DialogWindowProvider)?.window?.setGravity(Gravity.BOTTOM) }
+            SideEffect {
+                val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
+                window.setGravity(Gravity.BOTTOM)
+                if (alert) {
+                    // The Manager's sesl alert dims the dark host at 0.65 and the light host at
+                    // 0.18; the shared Material prompt keeps its 0.6 overlay.
+                    window.setDimAmount(if (dark) 0.65f else 0.18f)
+                    window.setDecorFitsSystemWindows(false)
+                }
+            }
             Surface(modifier.then(if (textEntry) Modifier.widthIn(max = textEntryWidth) else Modifier)
                 .fillMaxWidth().heightIn(max = heightLimit)
                 .onSizeChanged { size ->
@@ -161,7 +180,7 @@ fun SettingsDialog(
                 shape = if (platformBackground != null) RectangleShape else SettingsStyle.GroupShape,
                 color = if (blurred || platformBackground != null) Color.Transparent else surfaceColor,
                 contentColor = MaterialTheme.colorScheme.onSurface) {
-                Column(Modifier.padding(top = 24.dp, bottom = 20.dp)) {
+                Column(Modifier.padding(top = 24.dp, bottom = if (alert) 17.46.dp else 20.dp)) {
                     // The native dialog merges its title into the theme's on-device family.
                     if (title != null) {
                         if (textEntry) SettingsDialogTitle(title, Modifier.fillMaxWidth()

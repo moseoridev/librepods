@@ -3,19 +3,13 @@
      sec_widget_setting_layout / sec_widget_setting_bottom_layout resources unless noted. -->
 <resources>
     <!-- Window: a transparent background over the system wallpaper, as WidgetSettingTheme. -->
-    <style name="Theme.LibrePods.WidgetSettings" parent="@android:style/Theme.DeviceDefault.DayNight">
+    <style name="Theme.LibrePods.WidgetSettings" parent="Theme.LibrePods">
         <item name="android:windowNoTitle">true</item>
-        <item name="android:windowActionBar">false</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowShowWallpaper">true</item>
         <item name="android:windowDisablePreview">true</item>
-        <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowLightStatusBar">@bool/widget_settings_light_bars</item>
-        <item name="android:windowLightNavigationBar">@bool/widget_settings_light_bars</item>
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
     </style>
-    <bool name="widget_settings_light_bars">true</bool>
 
     <!-- Collapsed SESL toolbar: sesl_toolbar_content_inset; the title size is measured. -->
     <dimen name="widget_settings_toolbar_height">64dp</dimen>

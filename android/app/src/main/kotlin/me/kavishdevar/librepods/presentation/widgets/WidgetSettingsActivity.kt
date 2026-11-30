@@ -3,11 +3,11 @@ package me.kavishdevar.librepods.presentation.widgets
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.content.res.Configuration
-import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -50,9 +50,7 @@ class WidgetSettingsActivity : ComponentActivity() {
             draft = draft.copy(background = state.getBoolean("background"), color = state.getInt("color"),
                 opacity = state.getInt("opacity"), shape = state.getInt("shape"))
         }
-        window.setDecorFitsSystemWindows(false)
-        window.statusBarColor = Color.TRANSPARENT
-        window.navigationBarColor = Color.TRANSPARENT
+        enableEdgeToEdge()
         setContent {
             SettingsTheme(darkTheme = dark) {
                 WidgetSettingsScreen(
