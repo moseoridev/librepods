@@ -1,21 +1,21 @@
 package me.kavishdevar.librepods.presentation.widgets
 
-import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.ColorFilter
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.graphics.RectF
-import android.graphics.RuntimeShader
 import android.graphics.drawable.Drawable
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ScrollView
 import me.kavishdevar.librepods.R
-import me.kavishdevar.librepods.ui.components.settingsBottomFadeOverlay
+import me.kavishdevar.librepods.ui.components.settingsBottomFadePaint
+import kotlin.math.roundToInt
 
 /**
  * The reference window shows the system wallpaper (`windowShowWallpaper`) and paints its page colour
@@ -162,48 +162,33 @@ internal class WidgetShapeView(context: Context, private val thumbnail: WidgetSh
     }
 }
 
-/** NestedScrollView's SESL extra bottom fading edge, faded in or out over 300ms. */
+/** NestedScrollView's SESL extra bottom fading edge. */
 internal class WidgetSettingsFadeFrame(context: Context, private val scroll: ScrollView, color: Int) : FrameLayout(context) {
-    private val height = resources.getDimension(R.dimen.widget_settings_fade_height)
-    // SeslFadingEdgeHelperImpl: the extra bottom band keeps the default 0.04 edge alpha and
-    // the no-navigation-overlap curve.
-    private val shader: RuntimeShader = settingsBottomFadeOverlay(color, height, .04f, floatArrayOf(.35f, 0f, .6f, 1f), 0f)
-    private val paint = Paint().apply { shader = this@WidgetSettingsFadeFrame.shader }
-    private var strength = 0f
-    private var target = 0f
-    private var animator: ValueAnimator? = null
+    private val maxBand = resources.getDimensionPixelSize(R.dimen.widget_settings_fade_height)
+    // SeslFadingEdgeHelperImpl uses this start offset and curve for the extra bottom band.
+    private val paint = settingsBottomFadePaint(color, .04f, .35f, .6f)
+    private val shader = checkNotNull(paint.shader)
+    private val matrix = Matrix()
 
     init {
-        setWillNotDraw(false)
         addView(scroll, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-        scroll.setOnScrollChangeListener { _, _, _, _, _ -> update(true) }
-        scroll.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> update(isLaidOut) }
-    }
-
-    private fun update(animate: Boolean) {
-        val next = if (scroll.canScrollVertically(1)) 1f else 0f
-        if (next == target) return
-        target = next
-        animator?.cancel()
-        if (!animate) { setStrength(next); return }
-        animator = ValueAnimator.ofFloat(strength, next).setDuration(300).apply {
-            addUpdateListener { setStrength(it.animatedValue as Float) }
-            start()
-        }
-    }
-
-    private fun setStrength(value: Float) {
-        strength = value
-        shader.setFloatUniform("strength", value)
-        invalidate()
+        scroll.setOnScrollChangeListener { _, _, _, _, _ -> invalidate() }
     }
 
     override fun dispatchDraw(canvas: Canvas) {
         super.dispatchDraw(canvas)
-        if (strength <= 0f) return
-        canvas.save()
-        canvas.translate(0f, getHeight() - height)
-        canvas.drawRect(0f, 0f, width.toFloat(), height, paint)
-        canvas.restore()
+        val range = scroll.getChildAt(0).height - scroll.height
+        val remaining = range - scroll.scrollY
+        if (remaining <= 0) return
+        val limit = minOf(maxBand, height / 2)
+        // Short lists scale the remaining fraction across the full band (v5.k.j).
+        val band = if (range < limit) (remaining.toFloat() / range * limit).roundToInt()
+            else minOf(remaining, limit)
+        if (band == 0) return
+        // The reference scales the unit-height shader and rotates it 180° at the viewport end.
+        matrix.setScale(-1f, -band.toFloat())
+        matrix.postTranslate(0f, height.toFloat())
+        shader.setLocalMatrix(matrix)
+        canvas.drawRect(0f, (height - band).toFloat(), width.toFloat(), height.toFloat(), paint)
     }
 }

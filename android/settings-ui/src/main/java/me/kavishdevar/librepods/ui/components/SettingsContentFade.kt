@@ -3,6 +3,7 @@ package me.kavishdevar.librepods.ui.components
 import android.graphics.RenderEffect
 import android.graphics.RenderNode
 import android.graphics.RuntimeShader
+import android.graphics.RuntimeXfermode
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.layout.WindowInsets
@@ -309,34 +310,38 @@ private const val SharedMain = """
 """
 
 /**
- * A View-system bottom fading edge: SESL's `SeslFadingEdgeHelperImpl` draws the same band math
- * over a NestedScrollView. Draw the returned shader as a [height]-tall rectangle whose top is
- * at y = 0; it paints [background] with the band's inverse alpha over opaque content.
+ * Paint for SESL's extra NestedScrollView fading edge. Shader y runs from zero at the viewport
+ * edge to one at the inner edge. The extra band offsets the curve input by [startAlpha].
  */
-fun settingsBottomFadeOverlay(background: Int, height: Float, lowAlpha: Float,
-    curve: FloatArray, strength: Float = 1f): RuntimeShader =
-    RuntimeShader(EdgeMath + BottomOverlayMain).apply {
+fun settingsBottomFadePaint(background: Int, startAlpha: Float, firstX: Float, secondX: Float): android.graphics.Paint {
+    val customXfer = Build.VERSION.SDK_INT >= 37
+    val overlay = RuntimeShader(EdgeMath + BottomOverlayMain).apply {
         val color = Color(background)
         setFloatUniform("background", color.red, color.green, color.blue, color.alpha)
-        setFloatUniform("fadeHeight", height)
-        setFloatUniform("recordingHeight", height)
-        setFloatUniform("lowAlpha", lowAlpha)
-        setFloatUniform("innerAlpha", 1f)
-        setFloatUniform("curvePoints", curve[0], curve[1], curve[2], curve[3])
+        setFloatUniform("lowAlpha", startAlpha)
+        setFloatUniform("curvePoints", firstX, 0f, secondX, 1f)
         setFloatUniform("ditherStrength", 3f)
-        setFloatUniform("strength", strength)
-        setIntUniform("customXfer", 0)
-        // EdgeMath declares the content input; this overlay never samples it.
-        setInputShader("content", android.graphics.LinearGradient(0f, 0f, 0f, 1f, 0, 0,
-            android.graphics.Shader.TileMode.CLAMP))
+        setIntUniform("customXfer", if (customXfer) 1 else 0)
     }
+    return android.graphics.Paint().apply {
+        shader = overlay
+        if (Build.VERSION.SDK_INT >= 37) xfermode = RuntimeXfermode(BottomOverlayBlend)
+    }
+}
 
 private const val BottomOverlayMain = """
-    uniform float strength;
-    half4 main(float2 coord) {
-        float alpha = fadeAlpha((fadeHeight - coord.y) / fadeHeight, lowAlpha, curvePoints);
-        alpha = clamp(alpha + noise(coord), 0.0, 1.0);
-        float cover = (1.0 - alpha) * strength * background.a;
-        return half4(background.rgb * cover, cover);
+    float4 main(float2 coord) {
+        float distance = mix(lowAlpha, 1.0, clamp(coord.y, 0.0, 1.0));
+        float cover = 1.0 - curve(distance, curvePoints.x, curvePoints.y, curvePoints.z, curvePoints.w);
+        cover = (cover + noise(coord)) * background.a;
+        if (customXfer != 0) return float4(background.rgb, cover);
+        return float4(background.rgb * cover, cover);
+    }
+"""
+
+private const val BottomOverlayBlend = """
+    float4 main(half4 src, half4 dst) {
+        half remaining = 1.0 - src.a;
+        return float4(src.rgb * src.a + dst.rgb * remaining, src.a + dst.a * remaining);
     }
 """
