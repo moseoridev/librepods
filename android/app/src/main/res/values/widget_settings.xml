@@ -72,6 +72,11 @@
     <dimen name="widget_settings_floating_highlight_horizontal">6dp</dimen>
     <dimen name="widget_settings_floating_text">17dp</dimen>
     <dimen name="widget_settings_floating_divider_height">16dp</dimen>
+    <!-- sesl_alert_dialog body text mount, read from the Manager's bundled SESL resources
+         (sesl_dialog_body_text_scroll_padding_*, _padding_bottom). The framework's own SESL copy
+         in this build differs, so the discard prompt sets them explicitly. -->
+    <dimen name="widget_settings_dialog_body_padding_horizontal">20dp</dimen>
+    <dimen name="widget_settings_dialog_body_padding_bottom">16dp</dimen>
 
     <color name="widget_settings_page">#FFF3F3F5</color>
     <color name="widget_settings_card">#FFFCFCFC</color>

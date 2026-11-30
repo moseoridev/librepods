@@ -150,6 +150,17 @@ private fun SettingsStandardSeekBar(
             modifier = modifier.then(if (contentAlpha < 1f) Modifier.graphicsLayer { alpha = contentAlpha } else Modifier),
             thumb = {
                 // wm.n0: native rounded surface, 1dp elevation, 2dp border and core fill.
+                // SeslSeekBar level mode centres each thumb stop on a marker, so the thumb travels
+                // between the marker centres while Material travels between the track ends. The two
+                // travel ranges share a middle, so the correction is linear in the fraction. It is a
+                // layer translation applied before the drawing modifiers below, which the node's own
+                // layout cannot move. With tickCount == 0 the shift is exactly 0, so the standard
+                // slider renders as before.
+                val levelShiftPx = with(androidx.compose.ui.platform.LocalDensity.current) {
+                    if (tickCount > 0)
+                        (StandardThumbDiameter / 2 - (tickInset + TickDiameter / 2)).toPx() else 0f
+                }
+                val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == LayoutDirection.Rtl
                 Box(Modifier.size(20.dp).layout { measurable, constraints ->
                     val thumb = measurable.measure(constraints)
                     layout(thumb.width, thumb.height) {
@@ -160,6 +171,9 @@ private fun SettingsStandardSeekBar(
                             state.coercedValueAsFraction
                         thumb.placeRelative(distance.toInt() - distance.roundToInt(), 0)
                     }
+                }.graphicsLayer {
+                    val shift = levelShiftPx * (2f * state.coercedValueAsFraction - 1f)
+                    translationX = if (rtl) -shift else shift
                 }.hoverable(interactionSource, enabled).then(thumbFeedback).shadow(1.dp, CircleShape)
                     .border(2.dp, colors.primary, CircleShape)
                     .background(colors.sliderThumbCore, CircleShape))

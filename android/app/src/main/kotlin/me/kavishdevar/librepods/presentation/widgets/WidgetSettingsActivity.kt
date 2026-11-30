@@ -142,14 +142,27 @@ class WidgetSettingsActivity : ComponentActivity() {
         finish()
     }
 
-    /** The AppCompat AlertDialog of `androidx.appcompat.app.b0` case 3; One UI renders the platform one alike. */
+    /**
+     * The AppCompat AlertDialog of `androidx.appcompat.app.b0` case 3; One UI renders the platform one alike.
+     * The Manager's sesl_alert_dialog mounts its message in a NestedScrollView with 20dp horizontal and
+     * 16dp bottom padding; this build's framework copy uses 24dp and 8dp, so both are set from the
+     * Manager's dimens instead of inherited.
+     */
     private fun confirmDiscard() {
-        AlertDialog.Builder(this)
+        val dialog = AlertDialog.Builder(this)
             .setMessage(R.string.widget_unsaved_changes)
             .setNeutralButton(R.string.widget_dialog_cancel, null)
             .setNegativeButton(R.string.widget_discard_changes) { _, _ -> finish() }
             .setPositiveButton(R.string.widget_save) { _, _ -> save() }
             .show()
+        var node: View? = dialog.findViewById(android.R.id.message)
+        while (node != null && node !is ScrollView) node = node.parent as? View
+        node?.let { mount ->
+            val horizontal = px(R.dimen.widget_settings_dialog_body_padding_horizontal)
+            mount.setPadding(horizontal, mount.paddingTop, horizontal,
+                px(R.dimen.widget_settings_dialog_body_padding_bottom))
+            mount.requestLayout()
+        }
     }
 
     private fun text(value: CharSequence, size: Int, color: Int, weight: Int = 400) = TextView(this).apply {
@@ -238,10 +251,15 @@ class WidgetSettingsActivity : ComponentActivity() {
         isClickable = true
     }
 
-    private fun summaryRow(title: Int, summary: TextView, onClick: (View) -> Unit) = row(vertical = true).apply {
-        addView(text(getString(title), R.dimen.widget_settings_primary_text, color(R.color.widget_settings_text)))
+    /**
+     * The two-line summary row. Its click opens [showChoices]; the popup that `in.q` shows is aligned
+     * to the *title* line, not the whole row, so the pair is handed to the callback.
+     */
+    private fun summaryRow(title: Int, summary: TextView, onClick: (View, View) -> Unit) = row(vertical = true).apply {
+        val heading = text(getString(title), R.dimen.widget_settings_primary_text, color(R.color.widget_settings_text))
+        addView(heading)
         addView(summary)
-        setOnClickListener(onClick)
+        setOnClickListener { onClick(this, heading) }
     }
 
     private fun optionsCard(page: Int, radius: Float): View {
@@ -256,8 +274,8 @@ class WidgetSettingsActivity : ComponentActivity() {
             // Per-instance device choice, presented like the Colors row.
             val summary = text("", R.dimen.widget_settings_secondary_text, accent)
             deviceSummary = summary
-            card.addView(summaryRow(R.string.widget_devices, summary) { anchor ->
-                showChoices(anchor, known.map(::deviceName), known.indexOfFirst { it.macAddress == deviceAddress }) {
+            card.addView(summaryRow(R.string.widget_devices, summary) { row, heading ->
+                showChoices(row, heading, known.map(::deviceName), known.indexOfFirst { it.macAddress == deviceAddress }) {
                     deviceAddress = known[it].macAddress; bind()
                 }
             })
@@ -320,15 +338,19 @@ class WidgetSettingsActivity : ComponentActivity() {
         fadeout.addView(opacity)
         fadeout.addView(divider())
         colorSummary = text("", R.dimen.widget_settings_secondary_text, accent)
-        fadeout.addView(summaryRow(R.string.widget_colors, colorSummary) { anchor ->
-            showChoices(anchor, colorLabels, draft.color) { update(draft.copy(color = it)) }
+        fadeout.addView(summaryRow(R.string.widget_colors, colorSummary) { row, heading ->
+            showChoices(row, heading, colorLabels, draft.color) { update(draft.copy(color = it)) }
         })
         card.addView(fadeout)
         return card
     }
 
-    /** `sec_widget_colors_options_layout` in a focusable PopupWindow anchored as `in.q` case 1. */
-    private fun showChoices(anchor: View, labels: List<String>, selected: Int, choose: (Int) -> Unit) {
+    /**
+     * `sec_widget_colors_options_layout` in a focusable PopupWindow anchored as `in.q` case 1: the popup's
+     * bottom edge sits on the row title's bottom (reference: title bottom 1645, popup 1214..1646) and its
+     * start edge aligns with the row.
+     */
+    private fun showChoices(anchor: View, heading: View, labels: List<String>, selected: Int, choose: (Int) -> Unit) {
         popup?.dismiss()
         val accent = color(R.color.widget_settings_accent)
         val list = LinearLayout(this).apply {
@@ -368,7 +390,11 @@ class WidgetSettingsActivity : ComponentActivity() {
         // UI85 sets 8 as a raw pixel elevation.
         window.elevation = 8f
         list.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
-        window.showAsDropDown(anchor, 0, -list.measuredHeight)
+        // Drop below the title line, then pull the popup back up by its own height so its bottom edge
+        // rests one pixel past the title's bottom (reference popup 1214..1646 against title bottom 1645).
+        // The horizontal shift cancels the row inset so the popup starts at the row's own edge.
+        val offset = -list.measuredHeight + 1
+        window.showAsDropDown(heading, -heading.left, offset)
         popup = window
     }
 
