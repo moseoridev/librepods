@@ -189,6 +189,7 @@ class WidgetSettingsActivity : ComponentActivity() {
 
         // Collapsed SESL toolbar.
         val toolbar = FrameLayout(this)
+        val toolbarHeight = px(R.dimen.widget_settings_toolbar_height)
         toolbar.addView(text(getString(R.string.widget_settings_title), R.dimen.widget_settings_title_size,
             color(R.color.widget_settings_text), 700).apply {
             isAccessibilityHeading = true
@@ -196,7 +197,7 @@ class WidgetSettingsActivity : ComponentActivity() {
             setPaddingRelative(px(R.dimen.widget_settings_toolbar_inset), 0, px(R.dimen.widget_settings_toolbar_inset), 0)
             translationY = resources.getDimension(R.dimen.widget_settings_title_offset)
         }, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.CENTER_VERTICAL))
-        column.addView(toolbar, LinearLayout.LayoutParams(MATCH_PARENT, px(R.dimen.widget_settings_toolbar_height)))
+        column.addView(toolbar, LinearLayout.LayoutParams(MATCH_PARENT, toolbarHeight))
 
         // j30.g.x returns the responsive margin in dp, but UI85 assigns it as a pixel width.
         val side = SettingsStyle.responsiveMargin(resources.configuration.screenWidthDp, resources.configuration.screenHeightDp)
@@ -220,19 +221,31 @@ class WidgetSettingsActivity : ComponentActivity() {
         }
         val bottom = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         scroll.addView(bottom, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-        column.addView(WidgetSettingsFadeFrame(this, scroll, page), LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f).apply {
+        val viewport = WidgetSettingsFadeFrame(this, scroll, page)
+        column.addView(viewport, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f).apply {
             marginStart = side; marginEnd = side
         })
 
         bottom.addView(optionsCard(page, radius))
         if (WidgetPublisher.previewGeometry(this, widgetId).type == WidgetGeometry.MEDIUM) bottom.addView(shapes(page, radius))
-        bottom.addView(View(this), LinearLayout.LayoutParams(MATCH_PARENT, px(R.dimen.widget_settings_bottom_spacing)))
+        val bottomSpacing = View(this)
+        val baseSpacing = px(R.dimen.widget_settings_bottom_spacing)
+        bottom.addView(bottomSpacing, LinearLayout.LayoutParams(MATCH_PARENT, baseSpacing))
 
         val buttons = floatingButtons()
         root.addView(buttons, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
         root.setOnApplyWindowInsetsListener { _, insets ->
             val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
             column.setPadding(bars.left, bars.top, bars.right, 0)
+            if (resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT) {
+                // UI85's app-bar behavior shifts a window-height body below the collapsed toolbar.
+                viewport.setScrollOverhang(toolbarHeight + bars.top)
+                // Its inset listener adds both vertical insets to space_bottom.
+                val spacing = baseSpacing + bars.top + bars.bottom
+                if (bottomSpacing.layoutParams.height != spacing) {
+                    bottomSpacing.layoutParams = bottomSpacing.layoutParams.apply { height = spacing }
+                }
+            }
             (buttons.layoutParams as FrameLayout.LayoutParams).bottomMargin =
                 bars.bottom + px(R.dimen.widget_settings_floating_margin_bottom)
             buttons.requestLayout()

@@ -169,21 +169,35 @@ internal class WidgetSettingsFadeFrame(context: Context, private val scroll: Scr
     private val paint = settingsBottomFadePaint(color, .04f, .35f, .6f)
     private val shader = checkNotNull(paint.shader)
     private val matrix = Matrix()
+    private var overhang = 0
 
     init {
         addView(scroll, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         scroll.setOnScrollChangeListener { _, _, _, _, _ -> invalidate() }
     }
 
+    fun setScrollOverhang(overhang: Int) {
+        this.overhang = overhang
+        val layout = scroll.layoutParams as LayoutParams
+        if (layout.bottomMargin != -overhang) {
+            layout.bottomMargin = -overhang
+            scroll.layoutParams = layout
+        }
+    }
+
     override fun dispatchDraw(canvas: Canvas) {
         super.dispatchDraw(canvas)
-        val range = scroll.getChildAt(0).height - scroll.height
-        val remaining = range - scroll.scrollY
-        if (remaining <= 0) return
         val limit = minOf(maxBand, height / 2)
-        // Short lists scale the remaining fraction across the full band (v5.k.j).
-        val band = if (range < limit) (remaining.toFloat() / range * limit).roundToInt()
-            else minOf(remaining, limit)
+        // v5.k.j: an overhanging scroll body always shows the full extra band.
+        val band = if (overhang > 0) limit else {
+            val range = scroll.getChildAt(0).height - scroll.height
+            val remaining = (range - scroll.scrollY).coerceAtLeast(0)
+            when {
+                remaining == 0 -> 0
+                range < limit -> (remaining.toFloat() / range * limit).roundToInt()
+                else -> minOf(remaining, limit)
+            }
+        }
         if (band == 0) return
         // The reference scales the unit-height shader and rotates it 180° at the viewport end.
         matrix.setScale(-1f, -band.toFloat())
