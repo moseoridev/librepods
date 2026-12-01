@@ -2,9 +2,12 @@ package me.kavishdevar.librepods.presentation.widgets
 
 import android.appwidget.AppWidgetManager
 import android.content.Context
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.scrollable
@@ -56,6 +59,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -66,6 +70,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.PlatformTextStyle
@@ -405,7 +410,7 @@ private fun ShapesSection(draft: WidgetPreferences, subheader: Color, card: Colo
                 .padding(horizontal = 30.dp), verticalAlignment = Alignment.CenterVertically) {
                 thumbnails.forEachIndexed { index, thumbnail ->
                     if (index > 0) Spacer(Modifier.width(12.dp))
-                    ShapeThumbnail(thumbnail, draft.shape, card, Modifier.width(58.dp).height(68.dp)) {
+                    ShapeThumbnail(thumbnail, draft.shape, Modifier.width(58.dp).height(68.dp)) {
                         onDraft(draft.copy(shape = thumbnail.shape))
                     }
                 }
@@ -415,10 +420,14 @@ private fun ShapesSection(draft: WidgetPreferences, subheader: Color, card: Colo
 }
 
 @Composable
-private fun ShapeThumbnail(thumbnail: WidgetShapeThumbnail, selectedShape: Int, card: Color, modifier: Modifier,
+private fun ShapeThumbnail(thumbnail: WidgetShapeThumbnail, selectedShape: Int, modifier: Modifier,
     onClick: () -> Unit) {
     val selected = thumbnail.shape == selectedShape
-    val fill = colorResource(R.color.widget_settings_shape)
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val outline = remember(context, configuration, thumbnail.outline) {
+        requireNotNull(context.getDrawable(thumbnail.outline)).mutate()
+    }
     val tint = colorResource(R.color.widget_settings_shape_selected)
     val check = colorResource(R.color.widget_settings_shape_check)
     val density = LocalDensity.current
@@ -431,10 +440,10 @@ private fun ShapeThumbnail(thumbnail: WidgetShapeThumbnail, selectedShape: Int, 
         onClick = onClick).drawWithCache {
         val width = size.width.toInt()
         val height = size.height.toInt()
-        val thumbnailImage = rasterWidgetThumbnail(thumbnail, width, height, fill.toArgb(), card.toArgb(),
-            tint.toArgb().takeIf { selected }).asImageBitmap()
+        outline.setBounds(0, 0, width, height)
+        outline.colorFilter = if (selected) PorterDuffColorFilter(tint.toArgb(), PorterDuff.Mode.SRC_ATOP) else null
         onDrawBehind {
-            drawImage(thumbnailImage)
+            drawIntoCanvas { outline.draw(it.nativeCanvas) }
             if (mark != null) {
                 // RelativeLayout centers the check ImageView with integer margins.
                 val x = (width - checkWidth) / 2
@@ -478,12 +487,12 @@ private fun refreshPreview(context: Context, host: FrameLayout, widgetId: Int,
     host.addView(view, FrameLayout.LayoutParams(width, height, android.view.Gravity.CENTER))
 }
 
-internal data class WidgetShapeThumbnail(val shape: Int, val corners: List<Float>, val smooth: Boolean)
+private data class WidgetShapeThumbnail(val shape: Int, @DrawableRes val outline: Int)
 
 private val thumbnails = listOf(
-    WidgetShapeThumbnail(0, listOf(10f, 10f, 10f, 10f), smooth = true),
-    WidgetShapeThumbnail(2, listOf(14f, 5f, 14f, 5f), smooth = false),
-    WidgetShapeThumbnail(1, listOf(5f, 14f, 5f, 14f), smooth = false),
-    WidgetShapeThumbnail(4, listOf(14f, 5f, 14f, 14f), smooth = false),
-    WidgetShapeThumbnail(3, listOf(5f, 14f, 14f, 14f), smooth = true),
+    WidgetShapeThumbnail(0, R.drawable.lp_widget_thumb_default),
+    WidgetShapeThumbnail(2, R.drawable.lp_widget_thumb_leaf_left),
+    WidgetShapeThumbnail(1, R.drawable.lp_widget_thumb_leaf_right),
+    WidgetShapeThumbnail(4, R.drawable.lp_widget_thumb_balloon_right),
+    WidgetShapeThumbnail(3, R.drawable.lp_widget_thumb_balloon_left),
 )
