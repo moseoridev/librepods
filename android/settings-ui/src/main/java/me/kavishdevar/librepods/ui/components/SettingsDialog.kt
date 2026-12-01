@@ -86,8 +86,7 @@ fun SettingsDialog(
     val alert = presentation == SettingsDialogPresentation.Alert
     val entryMetrics = settingsTextEntryMetrics(configuration)
     val outerVertical = when {
-        textEntry -> 8.dp
-        alert -> 7.63.dp
+        textEntry || alert -> 8.dp
         else -> 16.dp
     }
     // wm.k0 uses the host's available constraints, rather than rounded screen dp.
@@ -99,6 +98,8 @@ fun SettingsDialog(
             val dark = settingsIsDarkTheme()
             var blurred by remember(view) { mutableStateOf(false) }
             val cornerPx = with(density) { if (textEntry) entryMetrics.radius.roundToPx().toFloat() else 26.dp.toPx() }
+            // The SESL alert's blur surface (basic_token_effect_blur_surface_*) is a live composite;
+            // these are its rendered values over this host until the native blur is reproduced.
             val surfaceColor = when {
                 alert && dark -> Color(0xFF393939)
                 alert -> Color(0xFFEEEEEE)
@@ -180,7 +181,7 @@ fun SettingsDialog(
                 shape = if (platformBackground != null) RectangleShape else SettingsStyle.GroupShape,
                 color = if (blurred || platformBackground != null) Color.Transparent else surfaceColor,
                 contentColor = MaterialTheme.colorScheme.onSurface) {
-                Column(Modifier.padding(top = 24.dp, bottom = if (alert) 17.46.dp else 20.dp)) {
+                Column(Modifier.padding(top = 24.dp, bottom = if (alert) 20.dp else 20.dp)) {
                     // The native dialog merges its title into the theme's on-device family.
                     if (title != null) {
                         if (textEntry) SettingsDialogTitle(title, Modifier.fillMaxWidth()
@@ -191,8 +192,10 @@ fun SettingsDialog(
                             modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 12.dp))
                     }
                     message?.let {
+                        // sesl_alert_dialog message TextView keeps framework font padding.
                         Text(it, Modifier.padding(horizontal = 24.dp),
-                            style = SettingsStyle.RowTitle.copy(fontSize = 14.sp),
+                            style = SettingsStyle.RowTitle.copy(fontSize = 14.sp,
+                                platformStyle = if (alert) PlatformTextStyle(includeFontPadding = true) else null),
                             color = if (dark) Color(0xFFE9E9EC) else Color(0xFF252528))
                     }
                     Column(Modifier.weight(1f, fill = false).fillMaxWidth()
@@ -205,7 +208,7 @@ fun SettingsDialog(
                     }
                     if (actions.isNotEmpty()) SettingsDialogActions(actions,
                         Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp,
-                            top = if (textEntry) 0.dp else 16.dp), textEntry, actionTextStyle,
+                            top = if (textEntry) 0.dp else 16.dp), textEntry, alert, actionTextStyle,
                         actionHorizontalPadding)
                 }
             }
@@ -216,7 +219,7 @@ fun SettingsDialog(
 /** kw.h/j: equal integer slots when natural labels fit; otherwise a vertical list. */
 @Composable
 private fun SettingsDialogActions(actions: List<SettingsDialogAction>, modifier: Modifier, textEntry: Boolean,
-    actionTextStyle: androidx.compose.ui.text.TextStyle?, actionHorizontalPadding: Dp) {
+    alert: Boolean, actionTextStyle: androidx.compose.ui.text.TextStyle?, actionHorizontalPadding: Dp) {
     val colors = MaterialTheme.colorScheme
     val density = LocalDensity.current
     Layout(modifier = modifier, content = {
@@ -228,26 +231,32 @@ private fun SettingsDialogActions(actions: List<SettingsDialogAction>, modifier:
                 SettingsDialogActionSurface(textEntry = textEntry, label = action.label, enabled = action.enabled,
                     onClick = { if (action.enabled) action.onClick() },
                     contentColor = tint.copy(alpha = tint.alpha * if (textEntry || action.enabled) 1f else .4f)) {
-                    Box(Modifier.defaultMinSize(minWidth = if (textEntry) 42.dp else Dp.Unspecified,
-                        minHeight = if (textEntry) 36.dp else 40.dp)
-                        .padding(horizontal = if (textEntry) 4.dp else actionHorizontalPadding,
-                            vertical = if (textEntry) 0.dp else 8.dp),
+                    // sesl_dialog_button_padding_horizontal(_with_three_button) 12/15dp,
+                    // sesl_dialog_button_padding_vertical 4dp, min 42x36dp.
+                    val alertPad = if (actions.size >= 3) 15.dp else 12.dp
+                    Box(Modifier.defaultMinSize(minWidth = if (textEntry || alert) 42.dp else Dp.Unspecified,
+                        minHeight = if (textEntry || alert) 36.dp else 40.dp)
+                        .padding(horizontal = if (textEntry) 4.dp
+                            else if (alert) alertPad else actionHorizontalPadding,
+                            vertical = if (textEntry) 0.dp else if (alert) 4.dp else 8.dp),
                         contentAlignment = if (textEntry) PlatformTextCenter else Alignment.Center) {
                         if (textEntry) SettingsDialogActionMeasure(action.label, Modifier.fillMaxWidth())
                         else Text(action.label, modifier = Modifier,
-                            style = actionTextStyle ?: SettingsStyle.RowTitle.copy(fontSize = 18.sp,
+                            style = actionTextStyle ?: SettingsStyle.RowTitle.copy(
+                            fontSize = if (alert) 16.sp else 18.sp,
                             fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
                             textMotion = TextMotion.Animated,
-                            platformStyle = PlatformTextStyle(includeFontPadding = textEntry)))
+                            platformStyle = PlatformTextStyle(includeFontPadding = textEntry || alert)))
                     }
                 }
             }
         }
         repeat(actions.size - 1) {
             // a1.o3 case 21 measures a filled box, not an antialiased divider stroke.
+            // The SESL divider is the outline-high token at the layout's 0.23 alpha.
             Box(Modifier.size(width = 1.dp, height = 16.dp)
-                .then(if (textEntry) Modifier.graphicsLayer { alpha = .23f } else Modifier).background(
-                if (textEntry) (if (!settingsIsDarkTheme()) Color(0xFF848487)
+                .then(if (textEntry || alert) Modifier.graphicsLayer { alpha = .23f } else Modifier).background(
+                if (textEntry || alert) (if (!settingsIsDarkTheme()) Color(0xFF848487)
                     else Color(0xFFA3A3A7))
                 else if (!settingsIsDarkTheme()) Color(0xFFE9E9EC) else Color(0xFF4D4D52)))
         }
@@ -262,8 +271,8 @@ private fun SettingsDialogActions(actions: List<SettingsDialogAction>, modifier:
         // The platform button bar starts with natural widths and shares remaining space.
         val surplus = (width - dividers.sumOf { it.width } - natural.sum()).coerceAtLeast(0)
         val places = buttons.mapIndexed { index, button ->
-            val buttonWidth = if (textEntry && horizontal) natural[index] +
-                // LinearLayout distributes each share using the remaining weight and space.
+            // SESL alert buttons keep intrinsic widths and share the surplus by equal weight.
+            val buttonWidth = if ((textEntry || alert) && horizontal) natural[index] +
                 (surplus * (index + 1) / actions.size - surplus * index / actions.size) else slot
             button.measure(Constraints(minWidth = buttonWidth, maxWidth = buttonWidth,
                 maxHeight = constraints.maxHeight))
