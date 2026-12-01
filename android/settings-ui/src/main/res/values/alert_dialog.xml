@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <style name="SettingsNativeAlertAnimation" parent="">
+        <item name="android:windowEnterAnimation">@anim/settings_alert_enter</item>
+        <item name="android:windowExitAnimation">@anim/settings_alert_exit</item>
+    </style>
     <style name="SettingsNativeAlert" parent="SettingsWindowTheme">
         <item name="android:windowIsFloating">true</item>
         <item name="android:windowNoTitle">true</item>

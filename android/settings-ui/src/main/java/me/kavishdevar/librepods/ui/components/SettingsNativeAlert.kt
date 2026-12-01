@@ -18,6 +18,7 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
 import android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+import android.view.WindowManager
 import android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM
 import android.view.WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER
 import android.widget.Button
@@ -47,6 +48,7 @@ fun SettingsNativeAlert(
     message: String,
     actions: List<SettingsDialogAction>,
     onDismissRequest: () -> Unit,
+    animateWindow: Boolean = false,
 ) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
@@ -57,7 +59,7 @@ fun SettingsNativeAlert(
     val currentActions by rememberUpdatedState(actions)
     val actionAppearance = actions.map { Triple(it.label, it.enabled, it.tint) }
 
-    DisposableEffect(context, configuration, dark, density, layout, message, actionAppearance) {
+    DisposableEffect(context, configuration, dark, density, layout, message, actionAppearance, animateWindow) {
         val inLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         val themeMode = if (dark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
         val theme = Configuration(configuration).apply {
@@ -180,6 +182,16 @@ fun SettingsNativeAlert(
         val window = checkNotNull(dialog.window)
         window.setGravity(Gravity.BOTTOM)
         window.setDimAmount(if (dark) .65f else .18f)
+        if (animateWindow) {
+            window.setWindowAnimations(R.style.SettingsNativeAlertAnimation)
+            // The manager's floating WindowManager attributes use a 150 ms enter dim.
+            runCatching {
+                val attrs = window.attributes
+                WindowManager.LayoutParams::class.java.getMethod("semSetEnterDimDuration", Long::class.javaPrimitiveType!!)
+                    .invoke(attrs, 150L)
+                window.attributes = attrs
+            }
+        }
         window.addFlags(FLAG_ALT_FOCUSABLE_IM or FLAG_SHOW_WALLPAPER)
         if (inLandscape) window.setLayout(available, WRAP_CONTENT)
         window.isNavigationBarContrastEnforced = true
@@ -198,7 +210,8 @@ fun SettingsNativeAlert(
         }
         dialog.show()
         onDispose {
-            SettingsWindowBlur.clear(panel)
+            // WindowManager retains the exiting surface and its blur until the animation ends.
+            if (!animateWindow) SettingsWindowBlur.clear(panel)
             dialog.dismiss()
         }
     }

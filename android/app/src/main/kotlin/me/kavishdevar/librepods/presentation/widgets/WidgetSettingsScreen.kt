@@ -281,6 +281,7 @@ internal fun WidgetSettingsScreen(
         }
         if (discardRequested) {
             SettingsNativeAlert(
+                animateWindow = true,
                 message = stringResource(R.string.widget_unsaved_changes),
                 onDismissRequest = { onDiscardDecision(false, false) },
                 actions = listOf(
