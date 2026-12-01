@@ -64,6 +64,7 @@ fun SettingsChoicePopup(
     onDismiss: () -> Unit,
     dropDownAnchor: View? = null,
     state: SettingsChoicePopupState? = null,
+    selectBeforeDismiss: Boolean = false,
 ) {
     val view = LocalView.current
     val configuration = LocalConfiguration.current
@@ -73,7 +74,7 @@ fun SettingsChoicePopup(
     val dismiss by rememberUpdatedState(onDismiss)
     DisposableEffect(
         view, configuration, density, rtl, anchor, anchorInset, labels, selected,
-        containerColor, textColor, accentColor, pressedColor, dropDownAnchor, state,
+        containerColor, textColor, accentColor, pressedColor, dropDownAnchor, state, selectBeforeDismiss,
     ) {
         val context = view.context
         val attachedAnchor = dropDownAnchor?.takeIf { it.isAttachedToWindow }
@@ -135,16 +136,19 @@ fun SettingsChoicePopup(
         popup.setIsLaidOutInScreen(attachedAnchor == null)
         popup.setOnDismissListener { dismiss() }
         val content = popup.contentView as LinearLayout
-        labels.indices.forEach { index ->
-            val checked = index == selected
+        fun bindChoice(index: Int, checked: Boolean) {
             val row = content.getChildAt(index) as LinearLayout
             (row.getChildAt(0) as TextView).apply {
                 setTextColor(if (checked) accentColor.toArgb() else textColor.toArgb())
                 typeface = if (checked) Typeface.create("sec", Typeface.BOLD) else null
             }
             row.getChildAt(1).visibility = if (checked) View.VISIBLE else View.GONE
-            row.setOnClickListener {
+        }
+        labels.indices.forEach { index ->
+            bindChoice(index, index == selected)
+            content.getChildAt(index).setOnClickListener {
                 choose(index)
+                if (selectBeforeDismiss) labels.indices.forEach { bindChoice(it, it == index) }
                 popup.dismiss()
             }
         }

@@ -7,6 +7,7 @@ import android.graphics.PorterDuffColorFilter
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.TextView
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
@@ -226,7 +227,7 @@ internal fun WidgetSettingsScreen(
                         if (devices.size > 1) {
                             val selected = devices.indexOfFirst { it.macAddress == deviceAddress }
                             SummaryRow(stringResource(R.string.widget_devices), deviceName(devicesById),
-                                text, accent) { headingBounds, _ ->
+                                text, accent) { headingBounds, _, _ ->
                                 menu = MenuRequest(headingBounds, devices.map(::deviceName),
                                     selected.coerceAtLeast(0)) { onDevice(devices[it].macAddress) }
                             }
@@ -238,8 +239,9 @@ internal fun WidgetSettingsScreen(
                             OpacityBlock(draft, text, onDraft)
                             SettingsDivider(divider)
                             SummaryRow(stringResource(R.string.widget_colors), colorLabel(draft.color),
-                                text, accent, animatePopup = true) { headingBounds, headingView ->
+                                text, accent, animatePopup = true) { headingBounds, headingView, summaryView ->
                                 menu = MenuRequest(headingBounds, colorLabels(), draft.color, headingView) {
+                                    summaryView?.text = colorLabel(it)
                                     onDraft(draft.copy(color = it))
                                 }
                             }
@@ -279,6 +281,7 @@ internal fun WidgetSettingsScreen(
                 onDismiss = { menu = null },
                 dropDownAnchor = request.dropDownAnchor,
                 state = colourPopup.takeIf { request.dropDownAnchor != null },
+                selectBeforeDismiss = request.dropDownAnchor != null,
             )
         }
         if (discardRequested) {
@@ -370,9 +373,10 @@ private fun OpacityBlock(draft: WidgetPreferences, text: Color,
 @Composable
 private fun SummaryRow(title: String, summary: String, text: Color, accent: Color,
     animatePopup: Boolean = false,
-    onClick: (Rect, View?) -> Unit) {
+    onClick: (Rect, View?, TextView?) -> Unit) {
     var heading by remember { mutableStateOf(Rect.Zero) }
     var headingView by remember { mutableStateOf<View?>(null) }
+    var summaryView by remember { mutableStateOf<TextView?>(null) }
     var summaryHeight by remember { mutableStateOf(0) }
     val rowHeight = with(LocalDensity.current) { RowHeight.roundToPx() }
     val press = remember { MutableInteractionSource() }
@@ -382,7 +386,7 @@ private fun SummaryRow(title: String, summary: String, text: Color, accent: Colo
             // rounds an odd remainder toward the top.
             val remaining = rowHeight - heading.height.roundToInt() - summaryHeight
             val anchorAdjustment = (remaining / 2f).roundToInt() - remaining / 2
-            onClick(heading.translate(Offset(0f, anchorAdjustment.toFloat())), headingView)
+            onClick(heading.translate(Offset(0f, anchorAdjustment.toFloat())), headingView, summaryView)
         }
     ) {
         if (animatePopup) WidgetRowPress(press, Modifier.matchParentSize())
@@ -391,7 +395,8 @@ private fun SummaryRow(title: String, summary: String, text: Color, accent: Colo
                 Modifier.onGloballyPositioned { heading = it.boundsInWindow() },
                 onViewReady = if (animatePopup) { view -> headingView = view } else null)
             SettingsPlatformLabel(summary, R.dimen.widget_settings_secondary_text, accent,
-                Modifier.onGloballyPositioned { summaryHeight = it.size.height })
+                Modifier.onGloballyPositioned { summaryHeight = it.size.height },
+                onViewReady = if (animatePopup) { view -> summaryView = view as TextView } else null)
         }
     }
 }
