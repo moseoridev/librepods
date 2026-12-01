@@ -2,11 +2,13 @@ package me.kavishdevar.librepods.ui.components
 
 import android.graphics.Interpolator
 import android.graphics.drawable.GradientDrawable
+import android.view.animation.AnimationUtils
 import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -33,27 +35,46 @@ fun Modifier.settingsScrollbar(
     scrollState: ScrollState,
     horizontalInset: Int = 0,
     heightOverhang: Int = 0,
+    useViewFadeClock: Boolean = false,
 ): Modifier {
     val fill = if (settingsIsDarkTheme()) 0x3DFCFCFF else 0x3D010102
     var alpha by remember(scrollState) { mutableIntStateOf(0) }
-    LaunchedEffect(scrollState) {
+    val interpolator = remember(scrollState) { Interpolator(1, 2) }
+    val values = remember(scrollState) { FloatArray(1) }
+    var viewFadeFrame by remember(scrollState) { mutableIntStateOf(0) }
+    var viewFadeFinished by remember(scrollState) { mutableStateOf(false) }
+    LaunchedEffect(scrollState, useViewFadeClock) {
         // View displays full drawable alpha immediately and restarts the timer on each scroll.
-        val interpolator = Interpolator(1, 2)
         val opaque = floatArrayOf(255f)
         val transparent = floatArrayOf(0f)
-        val values = FloatArray(1)
         snapshotFlow { scrollState.value }.drop(1).collectLatest {
+            viewFadeFrame = 0
             alpha = 255
             delay(1500L)
-            val start = withFrameMillis { it.toInt() }
+            val start = if (useViewFadeClock) AnimationUtils.currentAnimationTimeMillis().toInt()
+                else withFrameMillis { it.toInt() }
             interpolator.setKeyFrame(0, start, opaque)
             interpolator.setKeyFrame(1, start + 250, transparent)
-            do {
-                withFrameMillis { now ->
-                    interpolator.timeToValues(now.toInt(), values)
-                    alpha = values[0].roundToInt()
+            if (useViewFadeClock) {
+                // View installs the keyframes from its scheduled fade callback, then
+                // samples uptime at draw rather than using Choreographer's frame time.
+                viewFadeFinished = false
+                viewFadeFrame = 1
+                while (!viewFadeFinished) {
+                    withFrameMillis { viewFadeFrame++ }
                 }
-            } while (alpha > 0)
+                withFrameMillis {
+                    alpha = 0
+                    viewFadeFrame = 0
+                }
+            } else {
+                do {
+                    withFrameMillis { now ->
+                        interpolator.timeToValues(now.toInt(), values)
+                        alpha = values[0].roundToInt()
+                    }
+                } while (alpha > 0)
+            }
         }
     }
     return drawWithCache {
@@ -77,7 +98,13 @@ fun Modifier.settingsScrollbar(
         onDrawWithContent {
             drawContent()
             val range = scrollState.maxValue
-            val opacity = alpha
+            val opacity = if (viewFadeFrame != 0) {
+                if (interpolator.timeToValues(values) == Interpolator.Result.FREEZE_END) {
+                    // View draws the last drawable alpha on the frame that ends the fade.
+                    viewFadeFinished = true
+                    thumb.alpha
+                } else values[0].roundToInt()
+            } else alpha
             if (opacity > 0 && range in 1 until Int.MAX_VALUE && track > 0) {
                 // ScrollBarDrawable and ScrollBarUtils use the full View extent and range,
                 // with the track shortened by the framework's vertical scrollbar padding.

@@ -205,7 +205,7 @@ internal fun WidgetSettingsScreen(
                 }
             },
             viewportFade = {
-                Modifier.settingsScrollbar(scroll, sidePx, if (portrait) topInset + toolbarPx else 0)
+                Modifier.settingsScrollbar(scroll, sidePx, if (portrait) topInset + toolbarPx else 0, useViewFadeClock = true)
                     .settingsExtraBottomFade(page, scroll, overhang = portrait, horizontalInset = sidePx,
                         useViewDrawPath = true)
             },
