@@ -92,6 +92,7 @@ import me.kavishdevar.librepods.ui.components.SettingsDialogAction
 import me.kavishdevar.librepods.ui.components.SettingsNativeAlert
 import me.kavishdevar.librepods.ui.components.SettingsPlatformLabel
 import me.kavishdevar.librepods.ui.components.SettingsPreviewFrame
+import me.kavishdevar.librepods.ui.components.SettingsPressBackground
 import me.kavishdevar.librepods.ui.components.SettingsScaffold
 import me.kavishdevar.librepods.ui.components.settingsScrollbar
 import me.kavishdevar.librepods.ui.components.SettingsLevelSeekBar
@@ -299,29 +300,32 @@ private fun SettingsDivider(color: Color) {
 
 @Composable
 private fun BackgroundRow(draft: WidgetPreferences, text: Color, onDraft: (WidgetPreferences) -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = RowHeight)
-        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-            onDraft(draft.copy(background = !draft.background))
-        }
-        .padding(horizontal = RowInset), verticalAlignment = Alignment.CenterVertically) {
-        SettingsPlatformLabel(stringResource(R.string.widget_background),
-            R.dimen.widget_settings_primary_text, text, Modifier.weight(1f))
-        val context = LocalContext.current
-        val configuration = LocalConfiguration.current
-        val selector = remember(context, configuration) {
-            val night = configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
-            loadManagerWidgetDrawable(context,
-                if (night == android.content.res.Configuration.UI_MODE_NIGHT_YES)
-                    "sesl_switch_thumb_selector_dark" else "sesl_switch_thumb_selector_light",
-                themed = true)
-        }
-        val description = stringResource(R.string.widget_background)
-        if (selector != null) {
-            SettingsViewSwitch(draft.background, { onDraft(draft.copy(background = it)) }, description, selector)
-        } else {
-            Box(Modifier.offset(x = SettingsStyle.SwitchFeedbackInset)) {
-                SettingsSwitch(draft.background, { onDraft(draft.copy(background = it)) },
-                    description, compact = true, viewThumb = true)
+    val press = remember { MutableInteractionSource() }
+    Box(Modifier.fillMaxWidth().clickable(interactionSource = press, indication = null) {
+        onDraft(draft.copy(background = !draft.background))
+    }) {
+        WidgetRowPress(press, Modifier.matchParentSize())
+        Row(Modifier.fillMaxWidth().heightIn(min = RowHeight).padding(horizontal = RowInset),
+            verticalAlignment = Alignment.CenterVertically) {
+            SettingsPlatformLabel(stringResource(R.string.widget_background),
+                R.dimen.widget_settings_primary_text, text, Modifier.weight(1f))
+            val context = LocalContext.current
+            val configuration = LocalConfiguration.current
+            val selector = remember(context, configuration) {
+                val night = configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
+                loadManagerWidgetDrawable(context,
+                    if (night == android.content.res.Configuration.UI_MODE_NIGHT_YES)
+                        "sesl_switch_thumb_selector_dark" else "sesl_switch_thumb_selector_light",
+                    themed = true)
+            }
+            val description = stringResource(R.string.widget_background)
+            if (selector != null) {
+                SettingsViewSwitch(draft.background, { onDraft(draft.copy(background = it)) }, description, selector)
+            } else {
+                Box(Modifier.offset(x = SettingsStyle.SwitchFeedbackInset)) {
+                    SettingsSwitch(draft.background, { onDraft(draft.copy(background = it)) },
+                        description, compact = true, viewThumb = true)
+                }
             }
         }
     }
@@ -361,22 +365,35 @@ private fun SummaryRow(title: String, summary: String, text: Color, accent: Colo
     var headingView by remember { mutableStateOf<View?>(null) }
     var summaryHeight by remember { mutableStateOf(0) }
     val rowHeight = with(LocalDensity.current) { RowHeight.roundToPx() }
-    Column(Modifier.fillMaxWidth().height(RowHeight)
-        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+    val press = remember { MutableInteractionSource() }
+    Box(Modifier.fillMaxWidth().height(RowHeight)
+        .clickable(interactionSource = press, indication = null) {
             // Preserve the popup's centred anchor when the View text stack
             // rounds an odd remainder toward the top.
             val remaining = rowHeight - heading.height.roundToInt() - summaryHeight
             val anchorAdjustment = (remaining / 2f).roundToInt() - remaining / 2
             onClick(heading.translate(Offset(0f, anchorAdjustment.toFloat())), headingView)
         }
-        .padding(horizontal = RowInset),
-        verticalArrangement = WidgetSummaryCenter) {
-        SettingsPlatformLabel(title, R.dimen.widget_settings_primary_text, text,
-            Modifier.onGloballyPositioned { heading = it.boundsInWindow() },
-            onViewReady = if (animatePopup) { view -> headingView = view } else null)
-        SettingsPlatformLabel(summary, R.dimen.widget_settings_secondary_text, accent,
-            Modifier.onGloballyPositioned { summaryHeight = it.size.height })
+    ) {
+        if (animatePopup) WidgetRowPress(press, Modifier.matchParentSize())
+        Column(Modifier.fillMaxSize().padding(horizontal = RowInset), verticalArrangement = WidgetSummaryCenter) {
+            SettingsPlatformLabel(title, R.dimen.widget_settings_primary_text, text,
+                Modifier.onGloballyPositioned { heading = it.boundsInWindow() },
+                onViewReady = if (animatePopup) { view -> headingView = view } else null)
+            SettingsPlatformLabel(summary, R.dimen.widget_settings_secondary_text, accent,
+                Modifier.onGloballyPositioned { summaryHeight = it.size.height })
+        }
     }
+}
+
+@Composable
+private fun WidgetRowPress(interactionSource: MutableInteractionSource, modifier: Modifier) {
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val drawable = remember(context, configuration) {
+        loadManagerWidgetDrawable(context, "sec_list_shape", themed = true)
+    }
+    if (drawable != null) SettingsPressBackground(drawable, interactionSource, modifier)
 }
 
 // The source is a vertical LinearLayout with CENTER_VERTICAL gravity, whose
