@@ -89,6 +89,8 @@ import me.kavishdevar.librepods.ui.components.SettingsList
 import me.kavishdevar.librepods.ui.components.SettingsActionPill
 import me.kavishdevar.librepods.ui.components.SettingsActionPillBottomCenter
 import me.kavishdevar.librepods.ui.components.SettingsChoicePopup
+import me.kavishdevar.librepods.ui.components.SettingsDialogAction
+import me.kavishdevar.librepods.ui.components.SettingsNativeAlert
 import me.kavishdevar.librepods.ui.components.SettingsPlatformLabel
 import me.kavishdevar.librepods.ui.components.SettingsPreviewFrame
 import me.kavishdevar.librepods.ui.components.SettingsScaffold
@@ -273,24 +275,21 @@ internal fun WidgetSettingsScreen(
             )
         }
         if (discardRequested) {
-            me.kavishdevar.librepods.ui.components.SettingsDialog(
-                visible = true,
-                title = null,
+            SettingsNativeAlert(
                 message = stringResource(R.string.widget_unsaved_changes),
                 onDismissRequest = { onDiscardDecision(false, false) },
-                presentation = me.kavishdevar.librepods.ui.components.SettingsDialogPresentation.Alert,
                 actions = listOf(
-                    me.kavishdevar.librepods.ui.components.SettingsDialogAction(
+                    SettingsDialogAction(
                         stringResource(R.string.widget_dialog_cancel),
                         onClick = { onDiscardDecision(false, false) }),
-                    me.kavishdevar.librepods.ui.components.SettingsDialogAction(
+                    SettingsDialogAction(
                         stringResource(R.string.widget_discard_changes),
                         onClick = { onDiscardDecision(false, true) }),
-                    me.kavishdevar.librepods.ui.components.SettingsDialogAction(
+                    SettingsDialogAction(
                         stringResource(R.string.widget_save),
                         onClick = { onDiscardDecision(true, false) }),
                 ),
-            ) {}
+            )
         }
     }
 }

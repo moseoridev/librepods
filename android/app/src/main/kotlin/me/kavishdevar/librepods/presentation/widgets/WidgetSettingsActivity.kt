@@ -46,6 +46,7 @@ class WidgetSettingsActivity : ComponentActivity() {
         deviceAddress = initialAddress
         knownDevices = (application as LibrePodsApplication).appleRepository.devices.value.values.toList()
         savedInstanceState?.let { state ->
+            discardRequested = state.getBoolean("discard_requested")
             state.getString("device_address")?.let { deviceAddress = runCatching { MacAddress(it) }.getOrNull() }
             draft = draft.copy(background = state.getBoolean("background"), color = state.getInt("color"),
                 opacity = state.getInt("opacity"), shape = state.getInt("shape"))
@@ -83,6 +84,7 @@ class WidgetSettingsActivity : ComponentActivity() {
 
     override fun onSaveInstanceState(out: Bundle) {
         super.onSaveInstanceState(out)
+        out.putBoolean("discard_requested", discardRequested)
         deviceAddress?.let { out.putString("device_address", it.value) }
         out.putBoolean("background", draft.background); out.putInt("color", draft.color)
         out.putInt("opacity", draft.opacity); out.putInt("shape", draft.shape)

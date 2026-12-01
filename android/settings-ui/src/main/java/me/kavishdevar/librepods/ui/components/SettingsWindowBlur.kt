@@ -40,6 +40,25 @@ internal object SettingsWindowBlur {
         } ?: false
     }
 
+    /** SESL alert parentPanel: mode 0 with an explicit color curve and radius. */
+    fun applyAlert(view: View, dark: Boolean, cornerPx: Float): Boolean {
+        if (Build.VERSION.SDK_INT < 36) return false
+        if (!android.provider.Settings.System.getString(view.context.contentResolver,
+                "current_sec_active_themepackage").isNullOrEmpty()) return false
+        val effect = api ?: return false
+        return optional {
+            val builder = effect.constructor.newInstance(0)
+            effect.method("hidden_setRadius", Int::class.javaPrimitiveType!!).invoke(builder, 300)
+            val curve = effect.method("setColorCurve", *Array(6) { Float::class.javaPrimitiveType!! })
+            if (dark) curve.invoke(builder, .7f, -15f, 0f, 235f, 36.7f, 87.7f)
+            else curve.invoke(builder, .75f, 25f, 15f, 235f, 214.6f, 252.8f)
+            effect.color.invoke(builder, 0x0D000000)
+            effect.corner.invoke(builder, cornerPx)
+            effect.apply.invoke(view, effect.build.invoke(builder))
+            true
+        } ?: false
+    }
+
     fun clear(view: View) {
         val effect = api ?: return
         optional { effect.apply.invoke(view, null) }
