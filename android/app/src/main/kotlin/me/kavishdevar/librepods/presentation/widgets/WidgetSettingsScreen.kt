@@ -337,7 +337,7 @@ private fun OpacityBlock(draft: WidgetPreferences, text: Color,
         // RelativeLayout's centerVertical truncates the half-pixel above the 21dp seek bar.
         Row(Modifier.fillMaxWidth().height(iconSize),
             verticalAlignment = Alignment.Vertical { child, available -> (available - child) / 2 }) {
-            OpacityGlyph(Modifier.size(iconSize))
+            WidgetOpacityGlyph(Modifier.size(iconSize))
             SettingsLevelSeekBar(
                 value = draft.opacity,
                 maximum = 2,
@@ -523,30 +523,6 @@ private fun CheckMark(color: Color, modifier: Modifier = Modifier) {
         drawPath(path, color, style = Stroke(width = 1.5f * sx,
             cap = androidx.compose.ui.graphics.StrokeCap.Round,
             join = androidx.compose.ui.graphics.StrokeJoin.Round))
-    }
-}
-
-/** Locally drawn checkerboard disc at the source icon's 32-unit proportions. */
-@Composable
-private fun OpacityGlyph(modifier: Modifier) {
-    val outline = colorResource(R.color.widget_settings_opacity_outline)
-    val light = colorResource(R.color.widget_settings_opacity_light)
-    val dark = colorResource(R.color.widget_settings_opacity_dark)
-    Canvas(modifier) {
-        val unit = size.width / 32f
-        val cx = size.width / 2f
-        val cy = size.height / 2f
-        val radius = 10.5f * unit
-        val cell = 5.5f * unit
-        val clip = Path().apply { addOval(Rect(cx - radius, cy - radius, cx + radius, cy + radius)) }
-        clipPath(clip) {
-            for (i in -2 until 2) for (j in -2 until 2) {
-                drawRect(if ((i + j) % 2 == 0) dark else light,
-                    topLeft = Offset(cx + i * cell, cy + j * cell),
-                    size = Size(cell, cell))
-            }
-        }
-        drawCircle(outline, radius = radius, center = Offset(cx, cy), style = Stroke(width = unit))
     }
 }
 
