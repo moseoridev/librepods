@@ -43,6 +43,8 @@
     <dimen name="widget_settings_shape_item_margin">12dp</dimen>
     <dimen name="widget_settings_shape_width">58dp</dimen>
     <dimen name="widget_settings_shape_height">68dp</dimen>
+    <dimen name="widget_settings_shape_check_width">25dp</dimen>
+    <dimen name="widget_settings_shape_check_height">26dp</dimen>
     <dimen name="widget_settings_bottom_spacing">140dp</dimen>
     <!-- sesl_fading_edge_extra_bottom_height. -->
     <dimen name="widget_settings_fade_height">120dp</dimen>

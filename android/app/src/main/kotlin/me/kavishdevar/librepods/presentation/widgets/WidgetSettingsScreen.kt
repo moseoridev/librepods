@@ -62,6 +62,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.asComposePath
@@ -475,6 +476,12 @@ private fun ShapeThumbnail(thumbnail: WidgetShapeThumbnail, selectedShape: Int, 
     val fill = colorResource(R.color.widget_settings_shape)
     val tint = colorResource(R.color.widget_settings_shape_selected)
     val check = colorResource(R.color.widget_settings_shape_check)
+    val density = LocalDensity.current
+    val checkWidth = with(density) { dimensionResource(R.dimen.widget_settings_shape_check_width).roundToPx() }
+    val checkHeight = with(density) { dimensionResource(R.dimen.widget_settings_shape_check_height).roundToPx() }
+    val mark = if (selected) remember(checkWidth, checkHeight, check) {
+        rasterWidgetShapeCheck(checkWidth, checkHeight, check.toArgb()).asImageBitmap()
+    } else null
     // UI85 applies ImageView's source-atop color filter before rasterizing the thumbnail.
     val filter = if (selected) remember(tint) { ColorFilter.tint(tint, BlendMode.SrcAtop) } else null
     Box(modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)) {
@@ -490,21 +497,11 @@ private fun ShapeThumbnail(thumbnail: WidgetShapeThumbnail, selectedShape: Int, 
                 }
             }
             drawPath(path, fill, colorFilter = filter)
-            if (selected) {
-                val cw = 25 * unit
-                val ch = 26 * unit
-                val ox = (size.width - cw) / 2f
-                val oy = (size.height - ch) / 2f
-                val sx = cw / 24f
-                val sy = ch / 24f
-                val mark = Path().apply {
-                    moveTo(ox + 20.75f * sx, oy + 6.791f * sy)
-                    lineTo(ox + 10.282f * sx, oy + 19.099f * sy)
-                    lineTo(ox + 3.25f * sx, oy + 10.832f * sy)
-                }
-                drawPath(mark, check, style = Stroke(width = 1.5f * sx,
-                    cap = androidx.compose.ui.graphics.StrokeCap.Round,
-                    join = androidx.compose.ui.graphics.StrokeJoin.Round))
+            if (mark != null) {
+                // RelativeLayout centers the check ImageView with integer margins.
+                val x = (size.width.toInt() - checkWidth) / 2
+                val y = (size.height.toInt() - checkHeight) / 2
+                drawImage(mark, topLeft = Offset(x.toFloat(), y.toFloat()))
             }
         }
     }
