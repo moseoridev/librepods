@@ -49,12 +49,6 @@
     <!-- sesl_fading_edge_extra_bottom_height. -->
     <dimen name="widget_settings_fade_height">120dp</dimen>
     <!-- sec_widget_colors_options_layout and its PopupWindow. -->
-    <dimen name="widget_settings_popup_width">270dp</dimen>
-    <dimen name="widget_settings_popup_padding_vertical">6dp</dimen>
-    <dimen name="widget_settings_popup_padding_horizontal">24dp</dimen>
-    <dimen name="widget_settings_popup_item_height">44dp</dimen>
-    <dimen name="widget_settings_popup_check_size">24dp</dimen>
-    <dimen name="widget_settings_popup_radius">16dp</dimen>
     <!-- DividerButtonLayout. -->
     <dimen name="widget_settings_floating_margin_bottom">10dp</dimen>
     <!-- sesl_alert_dialog body text mount, read from the Manager's bundled SESL resources

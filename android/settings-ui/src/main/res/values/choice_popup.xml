@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="settings_choice_popup_width">270dp</dimen>
+    <dimen name="settings_choice_popup_vertical_padding">6dp</dimen>
+    <dimen name="settings_choice_popup_horizontal_padding">24dp</dimen>
+    <dimen name="settings_choice_popup_row_height">44dp</dimen>
+    <dimen name="settings_choice_popup_check_size">24dp</dimen>
+    <dimen name="settings_choice_popup_radius">16dp</dimen>
+</resources>

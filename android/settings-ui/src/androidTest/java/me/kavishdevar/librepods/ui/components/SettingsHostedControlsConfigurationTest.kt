@@ -5,11 +5,14 @@ import android.graphics.Canvas
 import android.graphics.drawable.Drawable
 import android.view.View
 import android.view.ViewGroup
+import android.view.inspector.WindowInspector
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
@@ -19,8 +22,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -142,6 +147,80 @@ class SettingsHostedControlsConfigurationTest {
         assertTrue(darkX.all { it < awakened.width / 2 })
         assertTrue(darkColor.red > host.red)
     }
+
+    @Test fun choicePopupFollowsLiveThemeDirectionFontAndAnchor() {
+        val dark = mutableStateOf(false)
+        val direction = mutableStateOf(LayoutDirection.Ltr)
+        val scale = mutableStateOf(1f)
+        val open = mutableStateOf(false)
+        val anchor = mutableStateOf(Rect(100f, 700f, 960f, 850f))
+        val darkContainer = Color(0xFF171717)
+        val lightContainer = Color(0xFFFCFCFC)
+        var choice: Int? = null
+        var dismissals = 0
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(density.density, scale.value),
+                LocalLayoutDirection provides direction.value,
+            ) {
+                Box(Modifier.fillMaxSize())
+                if (open.value) SettingsChoicePopup(
+                    anchor.value, 18.dp, listOf("System", "Light", "Dark"), 0,
+                    if (dark.value) darkContainer else lightContainer,
+                    if (dark.value) Color.White else Color.Black,
+                    if (dark.value) Color.Cyan else Color.Blue,
+                    Color.Gray, { choice = it }, { dismissals++ },
+                )
+            }
+        }
+
+        var textSize = 0f
+        var rowY = 0
+        compose.runOnIdle { open.value = true }
+        compose.waitUntil { compose.runOnUiThread { popupText("System") != null } }
+        compose.runOnIdle {
+            val label = checkNotNull(popupText("System"))
+            val row = label.parent as ViewGroup
+            assertTrue(screenX(label) < screenX(row.getChildAt(1) as ImageView))
+            assertEquals(lightContainer.toArgb(), sampleFill((row.parent as View).background))
+            textSize = label.textSize
+            rowY = screenY(row)
+            dark.value = true
+            direction.value = LayoutDirection.Rtl
+            scale.value = 1.3f
+            anchor.value = Rect(150f, 600f, 970f, 750f)
+        }
+        compose.waitUntil {
+            compose.runOnUiThread { popupText("System")?.currentTextColor == Color.Cyan.toArgb() }
+        }
+        compose.runOnIdle {
+            val label = checkNotNull(popupText("System"))
+            val row = label.parent as ViewGroup
+            assertTrue(screenX(label) > screenX(row.getChildAt(1) as ImageView))
+            assertEquals(darkContainer.toArgb(), sampleFill((row.parent as View).background))
+            assertTrue(label.textSize > textSize)
+            assertEquals(rowY - 100, screenY(row))
+            checkNotNull(popupText("Light")).let { (it.parent as View).performClick() }
+            assertEquals(1, choice)
+            assertEquals(1, dismissals)
+        }
+    }
+
+    private fun popupText(label: String): TextView? =
+        WindowInspector.getGlobalWindowViews().firstNotNullOfOrNull { findText(it, label) }
+
+    private fun findText(root: View, label: String): TextView? {
+        if (root is TextView && root.text == label) return root
+        if (root is ViewGroup) {
+            for (index in 0 until root.childCount) {
+                findText(root.getChildAt(index), label)?.let { return it }
+            }
+        }
+        return null
+    }
+
+    private fun screenY(view: View): Int = IntArray(2).also(view::getLocationOnScreen)[1]
 
     private fun findAction(root: View, label: String): View =
         findActionOrNull(root, label) ?: error("Missing action $label")

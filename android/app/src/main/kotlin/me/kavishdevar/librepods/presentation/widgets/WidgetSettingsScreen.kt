@@ -11,7 +11,6 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.annotation.DimenRes
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.scrollable
@@ -37,9 +36,7 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
@@ -54,7 +51,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -64,7 +60,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.boundsInWindow
@@ -81,16 +76,10 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupPositionProvider
-import androidx.compose.ui.window.PopupProperties
 import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.core.bluetooth.MacAddress
 import me.kavishdevar.librepods.database.apple.AppleEntity
@@ -98,6 +87,7 @@ import me.kavishdevar.librepods.ui.components.SettingsGroupColumn
 import me.kavishdevar.librepods.ui.components.SettingsList
 import me.kavishdevar.librepods.ui.components.SettingsActionPill
 import me.kavishdevar.librepods.ui.components.SettingsActionPillBottomCenter
+import me.kavishdevar.librepods.ui.components.SettingsChoicePopup
 import me.kavishdevar.librepods.ui.components.SettingsScaffold
 import me.kavishdevar.librepods.ui.components.settingsScrollbar
 import me.kavishdevar.librepods.ui.components.SettingsLevelSeekBar
@@ -254,7 +244,18 @@ internal fun WidgetSettingsScreen(
                 .padding(bottom = dimensionResource(R.dimen.widget_settings_floating_margin_bottom)),
         )
         menu?.let { request ->
-            ChoiceMenu(request, card, text, accent) { menu = null }
+            SettingsChoicePopup(
+                anchor = request.anchor,
+                anchorInset = RowInset,
+                labels = request.labels,
+                selected = request.selected,
+                containerColor = card,
+                textColor = text,
+                accentColor = accent,
+                pressedColor = colorResource(R.color.widget_settings_pressed),
+                onChoose = request.choose,
+                onDismiss = { menu = null },
+            )
         }
         if (discardRequested) {
             me.kavishdevar.librepods.ui.components.SettingsDialog(
@@ -401,47 +402,6 @@ private fun colorLabels(): List<String> = listOf("폰 설정 따름", "라이트
 private data class MenuRequest(val anchor: Rect, val labels: List<String>, val selected: Int,
     val choose: (Int) -> Unit)
 
-@Composable
-private fun ChoiceMenu(request: MenuRequest, card: Color, text: Color, accent: Color,
-    onDismiss: () -> Unit) {
-    val width = 270.dp
-    val rowInset = with(LocalDensity.current) { RowInset.roundToPx() }
-    val provider = remember(request.anchor, width, rowInset) {
-        object : PopupPositionProvider {
-            override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize,
-                layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
-                // in.q anchors the popup's start at the row, not the title's own inset.
-                val x = (request.anchor.left.roundToInt() - rowInset)
-                    .coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0))
-                val y = (request.anchor.bottom.roundToInt() - popupContentSize.height).coerceAtLeast(0)
-                return IntOffset(x, y)
-            }
-        }
-    }
-    Popup(provider, onDismissRequest = onDismiss,
-        properties = PopupProperties(focusable = true, clippingEnabled = false)) {
-        Surface(Modifier.width(width)
-            .shadow(with(LocalDensity.current) { 8f.toDp() }, RoundedCornerShape(16.dp))
-            .clip(RoundedCornerShape(16.dp)), color = card) {
-            Column(Modifier.padding(vertical = 6.dp)) {
-                request.labels.forEachIndexed { index, label ->
-                    Row(Modifier.fillMaxWidth().height(44.dp)
-                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-                            onDismiss(); request.choose(index)
-                        }
-                        .padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(label, style = rowTitle().copy(fontWeight = if (index == request.selected)
-                            FontWeight.Bold else FontWeight.Normal),
-                            color = if (index == request.selected) accent else text, modifier = Modifier.weight(1f),
-                            maxLines = 1)
-                        if (index == request.selected) CheckMark(accent, Modifier.size(24.dp))
-                    }
-                }
-            }
-        }
-    }
-}
-
 private fun deviceName(device: AppleEntity?): String {
     if (device == null) return "AirPods"
     val metadata = device.metadata
@@ -502,22 +462,6 @@ private fun ShapeThumbnail(thumbnail: WidgetShapeThumbnail, selectedShape: Int, 
             }
         }
     })
-}
-
-@Composable
-private fun CheckMark(color: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier) {
-        val sx = size.width / 24f
-        val sy = size.height / 24f
-        val path = Path().apply {
-            moveTo(20.75f * sx, 6.791f * sy)
-            lineTo(10.282f * sx, 19.099f * sy)
-            lineTo(3.25f * sx, 10.832f * sy)
-        }
-        drawPath(path, color, style = Stroke(width = 1.5f * sx,
-            cap = androidx.compose.ui.graphics.StrokeCap.Round,
-            join = androidx.compose.ui.graphics.StrokeJoin.Round))
-    }
 }
 
 @Composable
