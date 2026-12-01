@@ -87,7 +87,7 @@ import me.kavishdevar.librepods.ui.components.SettingsActionPillBottomCenter
 import me.kavishdevar.librepods.ui.components.SettingsChoicePopup
 import me.kavishdevar.librepods.ui.components.rememberSettingsChoicePopupState
 import me.kavishdevar.librepods.ui.components.SettingsDialogAction
-import me.kavishdevar.librepods.ui.components.SettingsDrawableImage
+import me.kavishdevar.librepods.ui.components.SettingsThumbnailRecoil
 import me.kavishdevar.librepods.ui.components.SettingsNativeAlert
 import me.kavishdevar.librepods.ui.components.SettingsPlatformScrollBody
 import me.kavishdevar.librepods.ui.components.SettingsPlatformScrollState
@@ -477,12 +477,11 @@ private fun ShapeThumbnail(thumbnail: WidgetShapeThumbnail, selectedShape: Int, 
     val mark = if (selected) remember(checkWidth, checkHeight, check) {
         rasterWidgetShapeCheck(checkWidth, checkHeight, check.toArgb()).asImageBitmap()
     } else null
-    val press = remember { MutableInteractionSource() }
     val filter = if (selected) remember(tint) {
         PorterDuffColorFilter(tint.toArgb(), PorterDuff.Mode.SRC_ATOP)
     } else null
-    Box(modifier.clickable(interactionSource = press, indication = null, onClick = onClick)) {
-        SettingsDrawableImage(outline, Modifier.matchParentSize(), press, filter)
+    Box(modifier) {
+        SettingsThumbnailRecoil(outline, Modifier.matchParentSize(), filter, onClick)
         if (mark != null) {
             Spacer(Modifier.matchParentSize().drawWithCache {
                 // FrameLayout centers the check ImageView with integer margins.
