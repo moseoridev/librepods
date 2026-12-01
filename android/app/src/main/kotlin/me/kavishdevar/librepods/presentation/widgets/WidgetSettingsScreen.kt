@@ -258,6 +258,7 @@ internal fun WidgetSettingsScreen(
             onStart = onCancel,
             onEnd = onSave,
             textColor = text,
+            recoil = true,
             modifier = Modifier.align(SettingsActionPillBottomCenter)
                 .windowInsetsPadding(WindowInsets.navigationBars)
                 .padding(bottom = dimensionResource(R.dimen.widget_settings_floating_margin_bottom)),

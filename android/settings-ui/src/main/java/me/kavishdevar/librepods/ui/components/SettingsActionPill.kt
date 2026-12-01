@@ -1,5 +1,6 @@
 package me.kavishdevar.librepods.ui.components
 
+import android.animation.AnimatorInflater
 import android.content.Context
 import android.graphics.Typeface
 import android.text.TextUtils
@@ -40,6 +41,7 @@ fun SettingsActionPill(
     onEnd: () -> Unit,
     textColor: Color,
     modifier: Modifier = Modifier,
+    recoil: Boolean = false,
 ) {
     val palette = MaterialTheme.colorScheme
     val fill = palette.floatingToolbarBackground.copy(alpha = .92f).toArgb()
@@ -48,10 +50,10 @@ fun SettingsActionPill(
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) View.LAYOUT_DIRECTION_RTL
         else View.LAYOUT_DIRECTION_LTR
     // View dimensions use getDimensionPixelSize, including its odd-pixel rounding.
-    key(LocalConfiguration.current.densityDpi) {
+    key(LocalConfiguration.current.densityDpi, recoil) {
         AndroidView(
             modifier = modifier,
-            factory = { context -> ActionBar(context, fill, divider) },
+            factory = { context -> ActionBar(context, fill, divider, recoil) },
             update = { bar ->
                 bar.updatePalette(fill, divider)
                 bar.layoutDirection = direction
@@ -62,9 +64,9 @@ fun SettingsActionPill(
     }
 }
 
-private class ActionBar(context: Context, fill: Int, dividerColor: Int) : LinearLayout(context) {
-    val start = Action(context)
-    val end = Action(context)
+private class ActionBar(context: Context, fill: Int, dividerColor: Int, recoil: Boolean) : LinearLayout(context) {
+    val start = Action(context, recoil)
+    val end = Action(context, recoil)
     private val divider = View(context)
     private var fill = fill
     private var dividerColor = dividerColor
@@ -101,7 +103,7 @@ private class ActionBar(context: Context, fill: Int, dividerColor: Int) : Linear
         }
     }
 
-    class Action(context: Context) : FrameLayout(context) {
+    class Action(context: Context, recoil: Boolean) : FrameLayout(context) {
         // DividerButton uses a pixel-rounded dp size and caps the user's font scale.
         private val baseTextSize = resources.getDimensionPixelSize(R.dimen.settings_action_pill_text)
         private val label = TextView(context).apply {
@@ -118,6 +120,10 @@ private class ActionBar(context: Context, fill: Int, dividerColor: Int) : Linear
 
         init {
             isFocusable = true
+            if (recoil) {
+                // SESL DividerButton applies the press selector to the action slot.
+                stateListAnimator = AnimatorInflater.loadStateListAnimator(context, R.animator.settings_action_pill_recoil)
+            }
             val side = resources.getDimensionPixelSize(R.dimen.settings_action_pill_button_side_padding)
             minimumWidth = resources.getDimensionPixelSize(R.dimen.settings_action_pill_button_min_width)
             label.maxWidth = resources.getDimensionPixelSize(R.dimen.settings_action_pill_button_max_width) - 2 * side
