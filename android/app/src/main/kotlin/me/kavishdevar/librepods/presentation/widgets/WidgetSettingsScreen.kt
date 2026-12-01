@@ -98,6 +98,8 @@ import me.kavishdevar.librepods.core.bluetooth.MacAddress
 import me.kavishdevar.librepods.database.apple.AppleEntity
 import me.kavishdevar.librepods.ui.components.SettingsGroupColumn
 import me.kavishdevar.librepods.ui.components.SettingsList
+import me.kavishdevar.librepods.ui.components.SettingsActionPill
+import me.kavishdevar.librepods.ui.components.SettingsActionPillBottomCenter
 import me.kavishdevar.librepods.ui.components.SettingsScaffold
 import me.kavishdevar.librepods.ui.components.settingsScrollbar
 import me.kavishdevar.librepods.ui.components.SettingsLevelSeekBar
@@ -243,9 +245,13 @@ internal fun WidgetSettingsScreen(
             }
         }
         }
-        WidgetSettingsActions(
-            onCancel, onSave, text,
-            Modifier.align(WidgetActionsAlignment)
+        SettingsActionPill(
+            startLabel = stringResource(R.string.widget_cancel),
+            endLabel = stringResource(R.string.widget_save),
+            onStart = onCancel,
+            onEnd = onSave,
+            textColor = text,
+            modifier = Modifier.align(SettingsActionPillBottomCenter)
                 .windowInsetsPadding(WindowInsets.navigationBars)
                 .padding(bottom = dimensionResource(R.dimen.widget_settings_floating_margin_bottom)),
         )

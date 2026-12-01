@@ -1,4 +1,4 @@
-package me.kavishdevar.librepods.presentation.widgets
+package me.kavishdevar.librepods.ui.components
 
 import android.graphics.Canvas
 import android.graphics.Color
@@ -11,7 +11,7 @@ import android.graphics.Rect
 import android.graphics.drawable.Drawable
 
 /** The DividerButtonLayout's solid smooth rectangle supplies both fill and elevation outline. */
-internal class WidgetSettingsPillDrawable(color: Int) : Drawable() {
+internal class SettingsActionPillDrawable(color: Int) : Drawable() {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
     private val fillAlpha = Color.alpha(color)
     private val path = Path()

@@ -1,0 +1,16 @@
+<resources>
+    <!-- Manager DividerButtonLayout and Base.Widget.AppCompat.Button metrics. -->
+    <dimen name="settings_action_pill_padding">6dp</dimen>
+    <dimen name="settings_action_pill_elevation">4dp</dimen>
+    <dimen name="settings_action_pill_height">52dp</dimen>
+    <dimen name="settings_action_pill_label_min_height">36dp</dimen>
+    <dimen name="settings_action_pill_button_min_width">90.5dp</dimen>
+    <dimen name="settings_action_pill_button_max_width">173.5dp</dimen>
+    <dimen name="settings_action_pill_button_side_padding">10dp</dimen>
+    <dimen name="settings_action_pill_highlight_top">2dp</dimen>
+    <dimen name="settings_action_pill_highlight_bottom">4dp</dimen>
+    <dimen name="settings_action_pill_highlight_horizontal">6dp</dimen>
+    <dimen name="settings_action_pill_text">17dp</dimen>
+    <dimen name="settings_action_pill_divider_height">16dp</dimen>
+    <dimen name="settings_action_pill_divider_width">1dp</dimen>
+</resources>
