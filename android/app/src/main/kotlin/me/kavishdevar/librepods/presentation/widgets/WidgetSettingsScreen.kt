@@ -87,6 +87,7 @@ import me.kavishdevar.librepods.database.apple.AppleEntity
 import me.kavishdevar.librepods.ui.components.SettingsGroupColumn
 import me.kavishdevar.librepods.ui.components.SettingsList
 import me.kavishdevar.librepods.ui.components.SettingsScaffold
+import me.kavishdevar.librepods.ui.components.settingsScrollbar
 import me.kavishdevar.librepods.ui.components.SettingsSeekBar
 import me.kavishdevar.librepods.ui.components.SettingsSwitch
 import me.kavishdevar.librepods.ui.components.settingsExtraBottomFade
@@ -182,7 +183,8 @@ internal fun WidgetSettingsScreen(
                 }
             },
             viewportFade = {
-                Modifier.settingsExtraBottomFade(page, scroll, overhang = portrait, horizontalInset = sidePx)
+                Modifier.settingsScrollbar(scroll, sidePx, if (portrait) topInset + toolbarPx else 0)
+                    .settingsExtraBottomFade(page, scroll, overhang = portrait, horizontalInset = sidePx)
             },
         ) {
             Column(Modifier.fillMaxWidth().padding(horizontal = side)) {
