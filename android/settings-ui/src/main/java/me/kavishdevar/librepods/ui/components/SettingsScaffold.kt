@@ -103,6 +103,7 @@ fun SettingsScaffold(
     keepTitleWhenScrolled: Boolean = false,
     compactToolbarOffset: androidx.compose.ui.unit.Dp? = null,
     compactTitleContent: (@Composable (Modifier) -> Unit)? = null,
+    fixedContentWidth: androidx.compose.ui.unit.Dp? = null,
     content: @Composable () -> Unit
 ) {
     // The bottom fading edge is the scaffold's own, not the caller's: the original enables it from
@@ -317,6 +318,22 @@ fun SettingsScaffold(
                         .fillMaxSize()) {
                         CompositionLocalProvider(LocalSettingsScrollState provides scrollHolder) {
                             if (sourceScroll == null) content()
+                            else if (fixedContent != null && fixedContentWidth != null) {
+                                Row(Modifier.fillMaxSize()
+                                    .then(if (visible) Modifier.padding(contentPadding) else Modifier)) {
+                                    Box(Modifier.width(fixedContentWidth).fillMaxHeight(),
+                                        contentAlignment = Alignment.Center) {
+                                        fixedContent()
+                                    }
+                                    val fade = if (viewportFade != null)
+                                        viewportFade(scrollHolder.canScrollForward) else Modifier
+                                    Box(Modifier.weight(1f).fillMaxHeight().then(fade)) {
+                                        Column(Modifier.fillMaxSize().verticalScroll(sourceScroll)) {
+                                            content()
+                                        }
+                                    }
+                                }
+                            }
                             else if (fixedContent != null) {
                                 // A fixed hero scopes the fade and the scroll to the body alone.
                                 Column(Modifier.fillMaxSize()

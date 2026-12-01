@@ -2,15 +2,9 @@ package me.kavishdevar.librepods.presentation.widgets
 
 import android.appwidget.AppWidgetManager
 import android.content.Context
-import android.graphics.Typeface
-import android.text.TextUtils
-import android.util.TypedValue
-import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
-import android.widget.TextView
-import androidx.annotation.DimenRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.scrollable
@@ -29,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -67,6 +62,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.graphics.toArgb
@@ -79,7 +76,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
 import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.core.bluetooth.MacAddress
 import me.kavishdevar.librepods.database.apple.AppleEntity
@@ -88,6 +84,8 @@ import me.kavishdevar.librepods.ui.components.SettingsList
 import me.kavishdevar.librepods.ui.components.SettingsActionPill
 import me.kavishdevar.librepods.ui.components.SettingsActionPillBottomCenter
 import me.kavishdevar.librepods.ui.components.SettingsChoicePopup
+import me.kavishdevar.librepods.ui.components.SettingsPlatformLabel
+import me.kavishdevar.librepods.ui.components.SettingsPreviewFrame
 import me.kavishdevar.librepods.ui.components.SettingsScaffold
 import me.kavishdevar.librepods.ui.components.settingsScrollbar
 import me.kavishdevar.librepods.ui.components.SettingsLevelSeekBar
@@ -140,6 +138,15 @@ internal fun WidgetSettingsScreen(
     val bottomInset = window.getBottom(density)
     val toolbarPx = with(density) { 64.dp.toPx() }.roundToInt()
     val portrait = configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
+    val previewPaneWidth = if (portrait) null else {
+        val direction = LocalLayoutDirection.current
+        val safe = WindowInsets.safeDrawing
+        val usableWidth = LocalWindowInfo.current.containerSize.width -
+            safe.getLeft(density, direction) - safe.getRight(density, direction) - 2 * sidePx
+        // UI85's landscape layout sizes the preview before giving the rest to the options.
+        val fraction = if (configuration.smallestScreenWidthDp >= 600) .38f else .505f
+        with(density) { ((usableWidth * fraction).toInt() + sidePx).toDp() - 10.dp }
+    }
     val baseSpacing = with(density) { 140.dp.toPx() }
     // UI85 keeps the body 295 px below the window and its spacer carries both insets.
     val spacer = if (portrait) (baseSpacing + bottomInset - toolbarPx).coerceAtLeast(0f)
@@ -173,10 +180,12 @@ internal fun WidgetSettingsScreen(
             compactToolbarTopPadding = 0.dp,
             compactToolbarOffset = 0.dp,
             compactTitleContent = { modifier ->
-                WidgetSettingsLabel(stringResource(R.string.widget_settings_title),
-                    R.dimen.widget_settings_title_size, text, modifier.fillMaxHeight(), weight = 700)
+                SettingsPlatformLabel(stringResource(R.string.widget_settings_title),
+                    R.dimen.widget_settings_title_size, text, modifier.fillMaxHeight(),
+                    weight = 700, singleLine = true, heading = true)
             },
             keepTitleWhenScrolled = true,
+            fixedContentWidth = previewPaneWidth,
             fixedContent = {
                 Box(Modifier.fillMaxWidth().padding(horizontal = side).height(PreviewHeight + PreviewBottomGap)) {
                     Box(Modifier.fillMaxWidth().height(PreviewHeight)
@@ -280,35 +289,6 @@ internal fun WidgetSettingsScreen(
     }
 }
 
-// UI85 uses platform TextViews for these labels. The View text layout preserves the
-// platform line metrics and glyph positions while the surrounding rows stay in Compose.
-@Composable
-private fun WidgetSettingsLabel(label: String, @DimenRes size: Int, color: Color,
-    modifier: Modifier = Modifier, weight: Int = 400) {
-    val context = LocalContext.current
-    val configuration = LocalConfiguration.current
-    val sizePx = remember(context, configuration, size) { context.resources.getDimension(size) }
-    AndroidView(
-        modifier = modifier,
-        factory = {
-            TextView(it).apply {
-                gravity = Gravity.CENTER_VERTICAL
-                if (size == R.dimen.widget_settings_title_size) {
-                    maxLines = 1
-                    ellipsize = TextUtils.TruncateAt.END
-                    isAccessibilityHeading = true
-                }
-                typeface = Typeface.create(Typeface.create("sec", Typeface.NORMAL), weight, false)
-            }
-        },
-        update = {
-            it.text = label
-            it.setTextSize(TypedValue.COMPLEX_UNIT_PX, sizePx)
-            it.setTextColor(color.toArgb())
-        },
-    )
-}
-
 @Composable
 private fun SettingsDivider(color: Color) {
     Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp)
@@ -322,7 +302,7 @@ private fun BackgroundRow(draft: WidgetPreferences, text: Color, onDraft: (Widge
             onDraft(draft.copy(background = !draft.background))
         }
         .padding(horizontal = RowInset), verticalAlignment = Alignment.CenterVertically) {
-        WidgetSettingsLabel(stringResource(R.string.widget_background),
+        SettingsPlatformLabel(stringResource(R.string.widget_background),
             R.dimen.widget_settings_primary_text, text, Modifier.weight(1f))
         Box(Modifier.offset(x = SettingsStyle.SwitchFeedbackInset)) {
             SettingsSwitch(draft.background, { onDraft(draft.copy(background = it)) },
@@ -336,7 +316,7 @@ private fun OpacityBlock(draft: WidgetPreferences, text: Color,
     onDraft: (WidgetPreferences) -> Unit) {
     Column(Modifier.padding(horizontal = RowInset)) {
         Box(Modifier.fillMaxWidth().height(RowHeight), contentAlignment = Alignment.CenterStart) {
-            WidgetSettingsLabel(stringResource(R.string.widget_opacity),
+            SettingsPlatformLabel(stringResource(R.string.widget_opacity),
                 R.dimen.widget_settings_primary_text, text)
         }
         val iconSize = dimensionResource(R.dimen.widget_settings_opacity_icon_size)
@@ -372,9 +352,9 @@ private fun SummaryRow(title: String, summary: String, text: Color, accent: Colo
         }
         .padding(horizontal = RowInset),
         verticalArrangement = WidgetSummaryCenter) {
-        WidgetSettingsLabel(title, R.dimen.widget_settings_primary_text, text,
+        SettingsPlatformLabel(title, R.dimen.widget_settings_primary_text, text,
             Modifier.onGloballyPositioned { heading = it.boundsInWindow() })
-        WidgetSettingsLabel(summary, R.dimen.widget_settings_secondary_text, accent,
+        SettingsPlatformLabel(summary, R.dimen.widget_settings_secondary_text, accent,
             Modifier.onGloballyPositioned { summaryHeight = it.size.height })
     }
 }
@@ -412,7 +392,7 @@ private fun deviceName(device: AppleEntity?): String {
 private fun ShapesSection(draft: WidgetPreferences, subheader: Color, card: Color, page: Color,
     onDraft: (WidgetPreferences) -> Unit) {
     Column(Modifier.fillMaxWidth()) {
-        WidgetSettingsLabel(stringResource(R.string.widget_shape),
+        SettingsPlatformLabel(stringResource(R.string.widget_shape),
             R.dimen.widget_settings_subheader_text, subheader,
             Modifier.padding(start = RowInset,
                 top = dimensionResource(R.dimen.widget_settings_subheader_padding_top),
@@ -469,10 +449,11 @@ private fun WidgetPreviewHost(widgetId: Int, draft: WidgetPreferences, address: 
     val context = LocalContext.current
     var size by remember { mutableStateOf(IntSize.Zero) }
     Box(modifier.onGloballyPositioned { size = it.size }) {
-        AndroidView(factory = { FrameLayout(it) }, modifier = Modifier.fillMaxSize(), update = { host ->
-            if (size.width <= 0 || size.height <= 0) return@AndroidView
-            refreshPreview(context, host, widgetId, draft, address, size.width, size.height)
-        })
+        SettingsPreviewFrame(Modifier.fillMaxSize()) { host ->
+            if (size.width > 0 && size.height > 0) {
+                refreshPreview(context, host, widgetId, draft, address, size.width, size.height)
+            }
+        }
     }
 }
 
