@@ -1,10 +1,14 @@
 package me.kavishdevar.librepods.presentation.widgets
 
+import android.content.Context
+import android.content.pm.PackageManager
+import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -13,13 +17,41 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import me.kavishdevar.librepods.R
+import me.kavishdevar.librepods.ui.components.SettingsDrawableImage
+
+private const val BudsManagerPackage = "com.samsung.accessory.budsunitemgr"
+
+@Composable
+internal fun WidgetOpacityGlyph(modifier: Modifier) {
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val source = remember(context, configuration) { loadManagerOpacityGlyph(context) }
+    if (source != null) {
+        SettingsDrawableImage(source, modifier)
+    } else {
+        LocalOpacityGlyph(modifier)
+    }
+}
+
+private fun loadManagerOpacityGlyph(context: Context): Drawable? {
+    return try {
+        val resources = context.packageManager.getResourcesForApplication(BudsManagerPackage)
+        val id = resources.getIdentifier("sec_ic_opacity", "drawable", BudsManagerPackage)
+        if (id == 0) null else resources.getDrawable(id, null)
+    } catch (_: PackageManager.NameNotFoundException) {
+        null
+    } catch (_: Resources.NotFoundException) {
+        null
+    }
+}
 
 /** Rasterize the local checkerboard at the source icon's resolution before filtering it to the row. */
 @Composable
-internal fun WidgetOpacityGlyph(modifier: Modifier) {
+private fun LocalOpacityGlyph(modifier: Modifier) {
     val resources = LocalContext.current.resources
     val outline = colorResource(R.color.widget_settings_opacity_outline).toArgb()
     val light = colorResource(R.color.widget_settings_opacity_light).toArgb()
