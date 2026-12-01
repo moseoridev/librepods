@@ -233,7 +233,7 @@ internal fun WidgetSettingsScreen(
                     }
                     if (draft.background &&
                         WidgetPublisher.previewGeometry(LocalContext.current, widgetId).type == WidgetGeometry.MEDIUM) {
-                        ShapesSection(draft, text, subheader, card, onDraft)
+                        ShapesSection(draft, subheader, card, onDraft)
                     }
                     Spacer(Modifier.height(with(density) { spacer.toDp() }))
                 }
@@ -439,12 +439,15 @@ private fun deviceName(device: AppleEntity?): String {
 }
 
 @Composable
-private fun ShapesSection(draft: WidgetPreferences, text: Color, subheader: Color, card: Color,
+private fun ShapesSection(draft: WidgetPreferences, subheader: Color, card: Color,
     onDraft: (WidgetPreferences) -> Unit) {
     Column(Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.widget_shape), style = padded(SettingsStyle.SectionTitle),
-            color = subheader, fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(start = RowInset, top = 12.dp, bottom = 6.dp))
+        WidgetSettingsLabel(stringResource(R.string.widget_shape),
+            R.dimen.widget_settings_subheader_text, subheader,
+            Modifier.padding(start = RowInset,
+                top = dimensionResource(R.dimen.widget_settings_subheader_padding_top),
+                bottom = dimensionResource(R.dimen.widget_settings_subheader_padding_bottom)),
+            weight = 600)
         Surface(Modifier.fillMaxWidth().height(160.dp), shape = SettingsGroupShape(CornerRadiusDp), color = card) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
