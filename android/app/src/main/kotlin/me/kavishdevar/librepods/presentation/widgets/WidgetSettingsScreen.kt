@@ -197,7 +197,8 @@ internal fun WidgetSettingsScreen(
             },
             viewportFade = {
                 Modifier.settingsScrollbar(scroll, sidePx, if (portrait) topInset + toolbarPx else 0)
-                    .settingsExtraBottomFade(page, scroll, overhang = portrait, horizontalInset = sidePx)
+                    .settingsExtraBottomFade(page, scroll, overhang = portrait, horizontalInset = sidePx,
+                        useViewDrawPath = true)
             },
         ) {
             Column(Modifier.fillMaxWidth().padding(horizontal = side)) {

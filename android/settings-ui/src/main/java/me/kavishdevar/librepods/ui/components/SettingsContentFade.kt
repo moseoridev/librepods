@@ -318,8 +318,12 @@ private const val SharedMain = """
  */
 @Composable
 fun Modifier.settingsExtraBottomFade(background: Color, scrollState: ScrollState,
-    overhang: Boolean, maxBand: Dp = 120.dp, horizontalInset: Int = 0): Modifier {
-    val paint = remember(background) { settingsBottomFadePaint(background.toArgb(), .04f, .35f, .6f) }
+    overhang: Boolean, maxBand: Dp = 120.dp, horizontalInset: Int = 0,
+    useViewDrawPath: Boolean = false,
+): Modifier {
+    val paint = remember(background, useViewDrawPath) {
+        settingsBottomFadePaint(background.toArgb(), .04f, .35f, .6f, useViewDrawPath)
+    }
     val shader = remember(paint) { checkNotNull(paint.shader) }
     val matrix = remember { android.graphics.Matrix() }
     return drawWithCache {
@@ -335,15 +339,24 @@ fun Modifier.settingsExtraBottomFade(background: Color, scrollState: ScrollState
                 else -> minOf(remaining, limit)
             }
             if (band == 0) return@onDrawWithContent
-            matrix.setScale(-1f, -band.toFloat())
-            matrix.postTranslate(0f, size.height)
+            if (useViewDrawPath) {
+                matrix.setScale(1f, band.toFloat())
+                matrix.postRotate(180f)
+            } else {
+                matrix.setScale(-1f, -band.toFloat())
+            }
+            // NestedScrollView records the overlay after translating its canvas by -scrollY.
+            // Keep that transform separate from the shader matrix to preserve dither coordinates.
+            val scrollY = if (useViewDrawPath) scrollState.value.toFloat() else 0f
+            val scrollBottom = size.height + scrollY
+            matrix.postTranslate(0f, scrollBottom)
             shader.setLocalMatrix(matrix)
             drawIntoCanvas { canvas ->
                 val native = canvas.nativeCanvas
                 native.save()
-                native.translate(horizontalInset.toFloat(), 0f)
-                native.clipRect(0f, 0f, size.width - 2 * horizontalInset, size.height)
-                native.drawRect(0f, size.height - band, size.width - 2 * horizontalInset, size.height, paint)
+                native.translate(horizontalInset.toFloat(), -scrollY)
+                native.clipRect(0f, scrollY, size.width - 2 * horizontalInset, scrollBottom)
+                native.drawRect(0f, scrollBottom - band, size.width - 2 * horizontalInset, scrollBottom, paint)
                 native.restore()
             }
         }
@@ -354,9 +367,12 @@ fun Modifier.settingsExtraBottomFade(background: Color, scrollState: ScrollState
  * Paint for SESL's extra NestedScrollView fading edge. Shader y runs from zero at the viewport
  * edge to one at the inner edge. The extra band offsets the curve input by [startAlpha].
  */
-fun settingsBottomFadePaint(background: Int, startAlpha: Float, firstX: Float, secondX: Float): android.graphics.Paint {
+fun settingsBottomFadePaint(background: Int, startAlpha: Float, firstX: Float, secondX: Float,
+    useViewDrawPath: Boolean = false,
+): android.graphics.Paint {
     val customXfer = Build.VERSION.SDK_INT >= 37
-    val overlay = RuntimeShader(EdgeMath + BottomOverlayMain).apply {
+    val fragment = if (useViewDrawPath) ViewBottomOverlayMain else BottomOverlayMain
+    val overlay = RuntimeShader(EdgeMath + fragment).apply {
         val color = Color(background)
         setFloatUniform("background", color.red, color.green, color.blue, color.alpha)
         setFloatUniform("lowAlpha", startAlpha)
@@ -366,7 +382,9 @@ fun settingsBottomFadePaint(background: Int, startAlpha: Float, firstX: Float, s
     }
     return android.graphics.Paint().apply {
         shader = overlay
-        if (Build.VERSION.SDK_INT >= 37) xfermode = RuntimeXfermode(BottomOverlayBlend)
+        if (Build.VERSION.SDK_INT >= 37) {
+            xfermode = RuntimeXfermode(if (useViewDrawPath) ViewBottomOverlayBlend else BottomOverlayBlend)
+        }
     }
 }
 
@@ -384,5 +402,27 @@ private const val BottomOverlayBlend = """
     float4 main(half4 src, half4 dst) {
         half remaining = 1.0 - src.a;
         return float4(src.rgb * src.a + dst.rgb * remaining, src.a + dst.a * remaining);
+    }
+"""
+
+// qo.e.b keeps the scale, offset and clamp as separate operations before adding dither.
+private const val ViewBottomOverlayMain = """
+    float4 main(float2 coord) {
+        float fraction = clamp(coord.y, 0.0, 1.0);
+        float distance = clamp(fraction * (1.0 - lowAlpha) + lowAlpha, 0.0, 1.0);
+        float alpha = clamp(1.0 - curve(distance, curvePoints.x, curvePoints.y,
+            curvePoints.z, curvePoints.w), 0.0, 1.0);
+        if (ditherStrength > 0.0) alpha = alpha + noise(coord);
+        if (customXfer == 0) return float4(background.rgb * alpha, alpha);
+        return float4(background.rgb, alpha);
+    }
+"""
+
+// v5.k.r evaluates the source-over complement before either half assignment.
+private const val ViewBottomOverlayBlend = """
+    float4 main(half4 src, half4 dst) {
+        half alpha = src.a + (1 - src.a) * dst.a;
+        half3 color = src.rgb * src.a + (1 - src.a) * dst.rgb;
+        return float4(color, alpha);
     }
 """
