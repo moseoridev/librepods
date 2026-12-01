@@ -8,11 +8,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.overscroll
-import androidx.compose.foundation.rememberOverscrollEffect
-import androidx.compose.foundation.withoutVisualEffect
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.horizontalScroll
@@ -60,7 +56,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.layout.boundsInRoot
@@ -94,13 +89,14 @@ import me.kavishdevar.librepods.ui.components.rememberSettingsChoicePopupState
 import me.kavishdevar.librepods.ui.components.SettingsDialogAction
 import me.kavishdevar.librepods.ui.components.SettingsDrawableImage
 import me.kavishdevar.librepods.ui.components.SettingsNativeAlert
+import me.kavishdevar.librepods.ui.components.SettingsPlatformScrollBody
+import me.kavishdevar.librepods.ui.components.SettingsPlatformScrollState
 import me.kavishdevar.librepods.ui.components.SettingsPlatformLabel
 import me.kavishdevar.librepods.ui.components.SettingsPreviewFrame
 import me.kavishdevar.librepods.ui.components.SettingsPressBackground
 import me.kavishdevar.librepods.ui.components.SettingsScaffold
 import me.kavishdevar.librepods.ui.components.rememberSettingsViewFling
 import me.kavishdevar.librepods.ui.components.settingsScrollbar
-import me.kavishdevar.librepods.ui.components.settingsViewScrollViewport
 import me.kavishdevar.librepods.ui.components.SettingsLevelSeekBar
 import me.kavishdevar.librepods.ui.components.SettingsSwitch
 import me.kavishdevar.librepods.ui.components.SettingsViewSwitch
@@ -167,7 +163,7 @@ internal fun WidgetSettingsScreen(
     else baseSpacing
     // The portrait NestedScrollView extends below the window by the app bar section.
     val scrollOverhang = if (portrait) with(density) { (topInset + toolbarPx).toDp() } else 0.dp
-    val overscroll = if (portrait) rememberOverscrollEffect() else null
+    val viewScroll = remember { SettingsPlatformScrollState() }
     var hole by remember { mutableStateOf(Rect.Zero) }
     var menu by remember { mutableStateOf<MenuRequest?>(null) }
     val colourPopup = rememberSettingsChoicePopupState()
@@ -194,15 +190,9 @@ internal fun WidgetSettingsScreen(
             showBackButton = false,
             scrollState = scroll,
             scrollFling = rememberSettingsViewFling(),
-            scrollViewport = if (portrait) {
-                Modifier.settingsViewScrollViewport(side, scrollOverhang)
-                    .graphicsLayer()
-                    .overscroll(overscroll)
-                    .background(page)
-                    .settingsExtraBottomFade(page, scroll, overhang = true,
-                        useViewDrawPath = true, bottomOverhang = scrollOverhang)
-            } else Modifier,
-            scrollOverscroll = overscroll?.withoutVisualEffect(),
+            scrollBody = if (portrait) { content ->
+                SettingsPlatformScrollBody(viewScroll, page, side, scrollOverhang, content)
+            } else null,
             containerColor = Color.Transparent,
             titleOffset = dimensionResource(R.dimen.widget_settings_title_offset),
             compactToolbarTopPadding = 0.dp,
@@ -224,9 +214,10 @@ internal fun WidgetSettingsScreen(
                 }
             },
             viewportFade = {
-                Modifier.settingsScrollbar(scroll, sidePx, if (portrait) topInset + toolbarPx else 0, useViewFadeClock = true)
-                    .then(if (!portrait) Modifier.settingsExtraBottomFade(page, scroll, overhang = false,
-                        horizontalInset = sidePx, useViewDrawPath = true) else Modifier)
+                if (portrait) Modifier.settingsScrollbar(viewScroll, sidePx, topInset + toolbarPx, useViewFadeClock = true)
+                else Modifier.settingsScrollbar(scroll, sidePx, useViewFadeClock = true)
+                    .settingsExtraBottomFade(page, scroll, overhang = false, horizontalInset = sidePx,
+                        useViewDrawPath = true)
             },
         ) {
             Column(Modifier.fillMaxWidth().padding(horizontal = if (portrait) 0.dp else side)) {

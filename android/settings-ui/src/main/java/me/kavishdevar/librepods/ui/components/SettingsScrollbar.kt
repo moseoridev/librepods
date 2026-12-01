@@ -37,6 +37,28 @@ fun Modifier.settingsScrollbar(
     heightOverhang: Int = 0,
     useViewFadeClock: Boolean = false,
 ): Modifier {
+    return settingsScrollbar(scrollState, { scrollState.value }, { scrollState.maxValue }, horizontalInset,
+        heightOverhang, useViewFadeClock)
+}
+
+@Composable
+fun Modifier.settingsScrollbar(
+    scrollState: SettingsPlatformScrollState,
+    horizontalInset: Int,
+    heightOverhang: Int,
+    useViewFadeClock: Boolean,
+): Modifier = settingsScrollbar(scrollState, { scrollState.value }, { scrollState.maxValue }, horizontalInset,
+    heightOverhang, useViewFadeClock)
+
+@Composable
+private fun Modifier.settingsScrollbar(
+    scrollState: Any,
+    scrollPosition: () -> Int,
+    scrollRange: () -> Int,
+    horizontalInset: Int,
+    heightOverhang: Int,
+    useViewFadeClock: Boolean,
+): Modifier {
     val fill = if (settingsIsDarkTheme()) 0x3DFCFCFF else 0x3D010102
     var alpha by remember(scrollState) { mutableIntStateOf(0) }
     val interpolator = remember(scrollState) { Interpolator(1, 2) }
@@ -47,7 +69,7 @@ fun Modifier.settingsScrollbar(
         // View displays full drawable alpha immediately and restarts the timer on each scroll.
         val opaque = floatArrayOf(255f)
         val transparent = floatArrayOf(0f)
-        snapshotFlow { scrollState.value }.drop(1).collectLatest {
+        snapshotFlow { scrollPosition() }.drop(1).collectLatest {
             viewFadeFrame = 0
             alpha = 255
             delay(1500L)
@@ -97,7 +119,7 @@ fun Modifier.settingsScrollbar(
         }
         onDrawWithContent {
             drawContent()
-            val range = scrollState.maxValue
+            val range = scrollRange()
             val opacity = if (viewFadeFrame != 0) {
                 if (interpolator.timeToValues(values) == Interpolator.Result.FREEZE_END) {
                     // View draws the last drawable alpha on the frame that ends the fade.
@@ -110,7 +132,7 @@ fun Modifier.settingsScrollbar(
                 // with the track shortened by the framework's vertical scrollbar padding.
                 val length = maxOf(2 * drawableWidth, (track.toFloat() * extent / (extent + range)).roundToInt())
                 val travel = track - length
-                val offset = minOf(travel, (travel.toFloat() * scrollState.value / range).roundToInt())
+                val offset = minOf(travel, (travel.toFloat() * scrollPosition() / range).roundToInt())
                 val top = topPadding + offset
                 thumb.alpha = opacity
                 thumb.setBounds(left, top, left + width, top + length)

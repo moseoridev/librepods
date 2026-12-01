@@ -109,6 +109,7 @@ fun SettingsScaffold(
     scrollFling: FlingBehavior? = null,
     scrollViewport: Modifier = Modifier,
     scrollOverscroll: OverscrollEffect? = null,
+    scrollBody: (@Composable (content: @Composable () -> Unit) -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
     // The bottom fading edge is the scaffold's own, not the caller's: the original enables it from
@@ -337,7 +338,8 @@ fun SettingsScaffold(
                                     val fade = if (viewportFade != null)
                                         viewportFade(scrollHolder.canScrollForward) else Modifier
                                     Box(Modifier.weight(1f).fillMaxHeight().then(fade)) {
-                                        Column(Modifier.fillMaxSize().then(scrollViewport).then(scrollModifier)) {
+                                        if (scrollBody != null) scrollBody(content)
+                                        else Column(Modifier.fillMaxSize().then(scrollViewport).then(scrollModifier)) {
                                             content()
                                         }
                                     }
@@ -351,7 +353,8 @@ fun SettingsScaffold(
                                     val fade = if (viewportFade != null)
                                         viewportFade(scrollHolder.canScrollForward) else Modifier
                                     Box(Modifier.weight(1f).fillMaxWidth().then(fade)) {
-                                        Column(Modifier.fillMaxSize().then(scrollViewport).then(scrollModifier)) {
+                                        if (scrollBody != null) scrollBody(content)
+                                        else Column(Modifier.fillMaxSize().then(scrollViewport).then(scrollModifier)) {
                                             content()
                                         }
                                     }
