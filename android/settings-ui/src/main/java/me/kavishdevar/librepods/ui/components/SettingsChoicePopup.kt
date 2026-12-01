@@ -21,6 +21,7 @@ import android.widget.TextView
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -35,7 +36,20 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 import me.kavishdevar.librepods.ui.R
 
-/** Focusable single-choice popup aligned to the settings row that opened it. */
+/** Retains the platform popup and its last layout for subsequent openings. */
+class SettingsChoicePopupState internal constructor() {
+    internal var window: PopupWindow? = null
+    internal var inputs: List<Any?>? = null
+}
+
+@Composable
+fun rememberSettingsChoicePopupState(): SettingsChoicePopupState =
+    remember { SettingsChoicePopupState() }
+
+/**
+ * Focusable single-choice popup aligned to the settings row that opened it.
+ * A [dropDownAnchor] opts into the framework's anchored window animation.
+ */
 @Composable
 fun SettingsChoicePopup(
     anchor: Rect,
@@ -48,6 +62,8 @@ fun SettingsChoicePopup(
     pressedColor: Color,
     onChoose: (Int) -> Unit,
     onDismiss: () -> Unit,
+    dropDownAnchor: View? = null,
+    state: SettingsChoicePopupState? = null,
 ) {
     val view = LocalView.current
     val configuration = LocalConfiguration.current
@@ -57,9 +73,10 @@ fun SettingsChoicePopup(
     val dismiss by rememberUpdatedState(onDismiss)
     DisposableEffect(
         view, configuration, density, rtl, anchor, anchorInset, labels, selected,
-        containerColor, textColor, accentColor, pressedColor,
+        containerColor, textColor, accentColor, pressedColor, dropDownAnchor, state,
     ) {
         val context = view.context
+        val attachedAnchor = dropDownAnchor?.takeIf { it.isAttachedToWindow }
         val res = context.resources
         val width = res.getDimensionPixelSize(R.dimen.settings_choice_popup_width).coerceAtMost(view.width)
         val vertical = res.getDimensionPixelSize(R.dimen.settings_choice_popup_vertical_padding)
@@ -73,57 +90,81 @@ fun SettingsChoicePopup(
             cornerRadius = radius
             setColor(containerColor.toArgb())
         }
-        val content = LinearLayout(context).apply {
-            layoutDirection = if (rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
-            orientation = LinearLayout.VERTICAL
-            background = surface()
-            setPadding(0, vertical, 0, vertical)
-        }
-        val popup = PopupWindow(content, width, WRAP_CONTENT, true).apply {
-            // WidgetSettingActivityUI85 supplies 8 raw pixels to PopupWindow.setElevation.
-            elevation = 8f
-            isOutsideTouchable = true
-            setIsLaidOutInScreen(true)
-            setOnDismissListener { dismiss() }
-        }
-        val attributes = context.obtainStyledAttributes(intArrayOf(android.R.attr.colorControlHighlight))
-        val ripple = try {
-            attributes.getColorStateList(0) ?: ColorStateList.valueOf(pressedColor.toArgb())
-        } finally {
-            attributes.recycle()
-        }
-        labels.forEachIndexed { index, label ->
-            val checked = index == selected
-            val row = LinearLayout(context).apply {
-                gravity = Gravity.CENTER_VERTICAL
-                background = RippleDrawable(ripple, surface(), null)
-                setPadding(horizontal, 0, horizontal, 0)
-                setOnClickListener {
-                    choose(index)
-                    popup.dismiss()
-                }
+        val inputs = listOf(view, configuration, density, rtl, labels, containerColor, accentColor, pressedColor)
+        val popup = state?.window?.takeIf { state.inputs == inputs } ?: run {
+            val content = LinearLayout(context).apply {
+                layoutDirection = if (rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+                orientation = LinearLayout.VERTICAL
+                background = surface()
+                setPadding(0, vertical, 0, vertical)
             }
-            row.addView(TextView(context).apply {
-                text = label
-                gravity = Gravity.START or Gravity.CENTER_VERTICAL
-                ellipsize = TextUtils.TruncateAt.END
-                maxLines = 3
-                setTextSize(TypedValue.COMPLEX_UNIT_PX, textSize)
+            val attributes = context.obtainStyledAttributes(intArrayOf(android.R.attr.colorControlHighlight))
+            val ripple = try {
+                attributes.getColorStateList(0) ?: ColorStateList.valueOf(pressedColor.toArgb())
+            } finally {
+                attributes.recycle()
+            }
+            val check = rasterChoiceCheck(checkSize, accentColor.toArgb())
+            labels.forEach { label ->
+                val row = LinearLayout(context).apply {
+                    gravity = Gravity.CENTER_VERTICAL
+                    background = RippleDrawable(ripple, surface(), null)
+                    setPadding(horizontal, 0, horizontal, 0)
+                }
+                row.addView(TextView(context).apply {
+                    text = label
+                    gravity = Gravity.START or Gravity.CENTER_VERTICAL
+                    ellipsize = TextUtils.TruncateAt.END
+                    maxLines = 3
+                    setTextSize(TypedValue.COMPLEX_UNIT_PX, textSize)
+                }, LinearLayout.LayoutParams(0, rowHeight, 1f))
+                row.addView(ImageView(context).apply {
+                    setImageBitmap(check)
+                }, LinearLayout.LayoutParams(checkSize, checkSize))
+                content.addView(row, LinearLayout.LayoutParams(MATCH_PARENT, rowHeight))
+            }
+            PopupWindow(content, width, WRAP_CONTENT, true).apply {
+                // WidgetSettingActivityUI85 sets 8 raw pixels of elevation.
+                elevation = 8f
+                isOutsideTouchable = true
+                state?.window = this
+                state?.inputs = inputs
+            }
+        }
+        popup.width = width
+        popup.setIsLaidOutInScreen(attachedAnchor == null)
+        popup.setOnDismissListener { dismiss() }
+        val content = popup.contentView as LinearLayout
+        labels.indices.forEach { index ->
+            val checked = index == selected
+            val row = content.getChildAt(index) as LinearLayout
+            (row.getChildAt(0) as TextView).apply {
                 setTextColor(if (checked) accentColor.toArgb() else textColor.toArgb())
                 typeface = if (checked) Typeface.create("sec", Typeface.BOLD) else null
-            }, LinearLayout.LayoutParams(0, rowHeight, 1f))
-            if (checked) {
-                row.addView(ImageView(context).apply {
-                    setImageBitmap(rasterChoiceCheck(checkSize, accentColor.toArgb()))
-                }, LinearLayout.LayoutParams(checkSize, checkSize))
             }
-            content.addView(row, LinearLayout.LayoutParams(MATCH_PARENT, rowHeight))
+            row.getChildAt(1).visibility = if (checked) View.VISIBLE else View.GONE
+            row.setOnClickListener {
+                choose(index)
+                popup.dismiss()
+            }
         }
         val inset = with(density) { anchorInset.roundToPx() }
         val start = if (rtl) anchor.right.roundToInt() + inset - width else anchor.left.roundToInt() - inset
         val x = start.coerceIn(0, view.width - width)
-        val y = (anchor.bottom.roundToInt() - height).coerceAtLeast(0)
-        popup.showAtLocation(view, Gravity.TOP or Gravity.LEFT, x, y)
+        if (attachedAnchor != null) {
+            val unspecified = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+            content.measure(unspecified, unspecified)
+            val y = (anchor.bottom.roundToInt() - content.measuredHeight).coerceAtLeast(0)
+            // PopupWindow chooses DropDownUp or DropDownDown from the final
+            // position relative to the anchor. Keep the row's measured placement.
+            val location = IntArray(2).also(attachedAnchor::getLocationInWindow)
+            popup.showAsDropDown(
+                attachedAnchor, x - location[0], y - location[1] - attachedAnchor.height, Gravity.LEFT,
+            )
+        } else {
+            val y = (anchor.bottom.roundToInt() - height).coerceAtLeast(0)
+            popup.showAtLocation(view, Gravity.TOP or Gravity.LEFT, x, y)
+        }
         onDispose {
             popup.setOnDismissListener(null)
             popup.dismiss()

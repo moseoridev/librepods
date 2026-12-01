@@ -89,6 +89,7 @@ import me.kavishdevar.librepods.ui.components.SettingsList
 import me.kavishdevar.librepods.ui.components.SettingsActionPill
 import me.kavishdevar.librepods.ui.components.SettingsActionPillBottomCenter
 import me.kavishdevar.librepods.ui.components.SettingsChoicePopup
+import me.kavishdevar.librepods.ui.components.rememberSettingsChoicePopupState
 import me.kavishdevar.librepods.ui.components.SettingsDialogAction
 import me.kavishdevar.librepods.ui.components.SettingsNativeAlert
 import me.kavishdevar.librepods.ui.components.SettingsPlatformLabel
@@ -160,6 +161,7 @@ internal fun WidgetSettingsScreen(
     else baseSpacing
     var hole by remember { mutableStateOf(Rect.Zero) }
     var menu by remember { mutableStateOf<MenuRequest?>(null) }
+    val colourPopup = rememberSettingsChoicePopupState()
     val radiusPx = with(density) { CornerRadiusDp.toPx() }
     val devicesById = remember(devices, deviceAddress) {
         devices.firstOrNull { it.macAddress == deviceAddress } ?: devices.firstOrNull()
@@ -219,7 +221,7 @@ internal fun WidgetSettingsScreen(
                         if (devices.size > 1) item { _, _ ->
                             val selected = devices.indexOfFirst { it.macAddress == deviceAddress }
                             SummaryRow(stringResource(R.string.widget_devices), deviceName(devicesById),
-                                text, accent) { headingBounds ->
+                                text, accent) { headingBounds, _ ->
                                 menu = MenuRequest(headingBounds, devices.map(::deviceName),
                                     selected.coerceAtLeast(0)) { onDevice(devices[it].macAddress) }
                             }
@@ -233,8 +235,8 @@ internal fun WidgetSettingsScreen(
                             OpacityBlock(draft, text, onDraft)
                             SettingsDivider(divider)
                             SummaryRow(stringResource(R.string.widget_colors), colorLabel(draft.color),
-                                text, accent) { headingBounds ->
-                                menu = MenuRequest(headingBounds, colorLabels(), draft.color) {
+                                text, accent, animatePopup = true) { headingBounds, headingView ->
+                                menu = MenuRequest(headingBounds, colorLabels(), draft.color, headingView) {
                                     onDraft(draft.copy(color = it))
                                 }
                             }
@@ -272,6 +274,8 @@ internal fun WidgetSettingsScreen(
                 pressedColor = colorResource(R.color.widget_settings_pressed),
                 onChoose = request.choose,
                 onDismiss = { menu = null },
+                dropDownAnchor = request.dropDownAnchor,
+                state = colourPopup.takeIf { request.dropDownAnchor != null },
             )
         }
         if (discardRequested) {
@@ -343,8 +347,10 @@ private fun OpacityBlock(draft: WidgetPreferences, text: Color,
 
 @Composable
 private fun SummaryRow(title: String, summary: String, text: Color, accent: Color,
-    onClick: (Rect) -> Unit) {
+    animatePopup: Boolean = false,
+    onClick: (Rect, View?) -> Unit) {
     var heading by remember { mutableStateOf(Rect.Zero) }
+    var headingView by remember { mutableStateOf<View?>(null) }
     var summaryHeight by remember { mutableStateOf(0) }
     val rowHeight = with(LocalDensity.current) { RowHeight.roundToPx() }
     Column(Modifier.fillMaxWidth().height(RowHeight)
@@ -353,12 +359,13 @@ private fun SummaryRow(title: String, summary: String, text: Color, accent: Colo
             // rounds an odd remainder toward the top.
             val remaining = rowHeight - heading.height.roundToInt() - summaryHeight
             val anchorAdjustment = (remaining / 2f).roundToInt() - remaining / 2
-            onClick(heading.translate(Offset(0f, anchorAdjustment.toFloat())))
+            onClick(heading.translate(Offset(0f, anchorAdjustment.toFloat())), headingView)
         }
         .padding(horizontal = RowInset),
         verticalArrangement = WidgetSummaryCenter) {
         SettingsPlatformLabel(title, R.dimen.widget_settings_primary_text, text,
-            Modifier.onGloballyPositioned { heading = it.boundsInWindow() })
+            Modifier.onGloballyPositioned { heading = it.boundsInWindow() },
+            onViewReady = if (animatePopup) { view -> headingView = view } else null)
         SettingsPlatformLabel(summary, R.dimen.widget_settings_secondary_text, accent,
             Modifier.onGloballyPositioned { summaryHeight = it.size.height })
     }
@@ -385,7 +392,7 @@ private fun colorLabel(index: Int): String = when (index) {
 private fun colorLabels(): List<String> = listOf("폰 설정 따름", "라이트", "다크")
 
 private data class MenuRequest(val anchor: Rect, val labels: List<String>, val selected: Int,
-    val choose: (Int) -> Unit)
+    val dropDownAnchor: View? = null, val choose: (Int) -> Unit)
 
 private fun deviceName(device: AppleEntity?): String {
     if (device == null) return "AirPods"

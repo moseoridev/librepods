@@ -4,6 +4,7 @@ import android.graphics.Typeface
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.View
 import android.widget.TextView
 import androidx.annotation.DimenRes
 import androidx.compose.runtime.Composable
@@ -28,6 +29,7 @@ fun SettingsPlatformLabel(
     weight: Int = 400,
     singleLine: Boolean = false,
     heading: Boolean = false,
+    onViewReady: ((View) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
@@ -44,6 +46,7 @@ fun SettingsPlatformLabel(
             it.isAccessibilityHeading = heading
             it.setTextSize(TypedValue.COMPLEX_UNIT_PX, sizePx)
             it.setTextColor(color.toArgb())
+            onViewReady?.invoke(it)
         },
     )
 }
