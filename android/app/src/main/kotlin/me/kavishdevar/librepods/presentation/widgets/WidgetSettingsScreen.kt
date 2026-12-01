@@ -2,9 +2,15 @@ package me.kavishdevar.librepods.presentation.widgets
 
 import android.appwidget.AppWidgetManager
 import android.content.Context
+import android.graphics.Typeface
+import android.text.TextUtils
+import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.TextView
+import androidx.annotation.DimenRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
@@ -18,6 +24,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -53,7 +60,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.asComposePath
@@ -66,10 +75,13 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -107,7 +119,6 @@ private fun padded(style: TextStyle, size: androidx.compose.ui.unit.TextUnit? = 
     style.copy(fontSize = size ?: style.fontSize,
         platformStyle = PlatformTextStyle(includeFontPadding = true))
 private fun rowTitle(): TextStyle = padded(SettingsStyle.RowTitle)
-private fun summary(): TextStyle = padded(SettingsStyle.RowSummary, 12.sp)
 
 /** Buds Manager 9.0.10.1724's WidgetSettingActivityUI85, composed from settings-ui. */
 @Composable
@@ -169,9 +180,13 @@ internal fun WidgetSettingsScreen(
             showBackButton = false,
             scrollState = scroll,
             containerColor = Color.Transparent,
-            titleStyle = padded(SettingsStyle.RowTitle, 20.sp).copy(fontWeight = FontWeight.Bold),
-            titleOffset = with(LocalDensity.current) { 29.toDp() },
+            titleOffset = dimensionResource(R.dimen.widget_settings_title_offset),
             compactToolbarTopPadding = 0.dp,
+            compactToolbarOffset = 0.dp,
+            compactTitleContent = { modifier ->
+                WidgetSettingsLabel(stringResource(R.string.widget_settings_title),
+                    R.dimen.widget_settings_title_size, text, modifier.fillMaxHeight(), weight = 700)
+            },
             keepTitleWhenScrolled = true,
             fixedContent = {
                 Box(Modifier.fillMaxWidth().padding(horizontal = side).height(PreviewHeight + PreviewBottomGap)) {
@@ -255,6 +270,35 @@ internal fun WidgetSettingsScreen(
     }
 }
 
+// UI85 uses platform TextViews for these labels. The View text layout preserves the
+// platform line metrics and glyph positions while the surrounding rows stay in Compose.
+@Composable
+private fun WidgetSettingsLabel(label: String, @DimenRes size: Int, color: Color,
+    modifier: Modifier = Modifier, weight: Int = 400) {
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val sizePx = remember(context, configuration, size) { context.resources.getDimension(size) }
+    AndroidView(
+        modifier = modifier,
+        factory = {
+            TextView(it).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                if (size == R.dimen.widget_settings_title_size) {
+                    maxLines = 1
+                    ellipsize = TextUtils.TruncateAt.END
+                    isAccessibilityHeading = true
+                }
+                typeface = Typeface.create(Typeface.create("sec", Typeface.NORMAL), weight, false)
+            }
+        },
+        update = {
+            it.text = label
+            it.setTextSize(TypedValue.COMPLEX_UNIT_PX, sizePx)
+            it.setTextColor(color.toArgb())
+        },
+    )
+}
+
 @Composable
 private fun SettingsDivider(color: Color) {
     Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp)
@@ -268,8 +312,8 @@ private fun BackgroundRow(draft: WidgetPreferences, text: Color, onDraft: (Widge
             onDraft(draft.copy(background = !draft.background))
         }
         .padding(horizontal = RowInset), verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.widget_background), style = rowTitle(), color = text,
-            modifier = Modifier.weight(1f))
+        WidgetSettingsLabel(stringResource(R.string.widget_background),
+            R.dimen.widget_settings_primary_text, text, Modifier.weight(1f))
         Box(Modifier.offset(x = SettingsStyle.SwitchFeedbackInset)) {
             SettingsSwitch(draft.background, { onDraft(draft.copy(background = it)) },
                 stringResource(R.string.widget_background), compact = true)
@@ -282,7 +326,8 @@ private fun OpacityBlock(draft: WidgetPreferences, text: Color, accent: Color, p
     onDraft: (WidgetPreferences) -> Unit) {
     Column(Modifier.padding(horizontal = RowInset)) {
         Box(Modifier.fillMaxWidth().height(RowHeight), contentAlignment = Alignment.CenterStart) {
-            Text(stringResource(R.string.widget_opacity), style = rowTitle(), color = text)
+            WidgetSettingsLabel(stringResource(R.string.widget_opacity),
+                R.dimen.widget_settings_primary_text, text)
         }
         Row(Modifier.fillMaxWidth().height(32.dp).offset(y = (-0.33f).dp),
             verticalAlignment = Alignment.CenterVertically) {
@@ -304,15 +349,34 @@ private fun OpacityBlock(draft: WidgetPreferences, text: Color, accent: Color, p
 private fun SummaryRow(title: String, summary: String, text: Color, accent: Color,
     onClick: (Rect) -> Unit) {
     var heading by remember { mutableStateOf(Rect.Zero) }
+    var summaryHeight by remember { mutableStateOf(0) }
+    val rowHeight = with(LocalDensity.current) { RowHeight.roundToPx() }
     Column(Modifier.fillMaxWidth().height(RowHeight)
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-            onClick(heading)
+            // Preserve the popup's centred anchor when the View text stack
+            // rounds an odd remainder toward the top.
+            val remaining = rowHeight - heading.height.roundToInt() - summaryHeight
+            val anchorAdjustment = (remaining / 2f).roundToInt() - remaining / 2
+            onClick(heading.translate(Offset(0f, anchorAdjustment.toFloat())))
         }
         .padding(horizontal = RowInset),
-        verticalArrangement = Arrangement.Center) {
-        Text(title, style = rowTitle(), color = text,
-            modifier = Modifier.onGloballyPositioned { heading = it.boundsInWindow() })
-        Text(summary, style = summary(), color = accent)
+        verticalArrangement = WidgetSummaryCenter) {
+        WidgetSettingsLabel(title, R.dimen.widget_settings_primary_text, text,
+            Modifier.onGloballyPositioned { heading = it.boundsInWindow() })
+        WidgetSettingsLabel(summary, R.dimen.widget_settings_secondary_text, accent,
+            Modifier.onGloballyPositioned { summaryHeight = it.size.height })
+    }
+}
+
+// The source is a vertical LinearLayout with CENTER_VERTICAL gravity, whose
+// integer division rounds an odd pixel of remaining height toward the top.
+private object WidgetSummaryCenter : Arrangement.Vertical {
+    override fun Density.arrange(totalSize: Int, sizes: IntArray, outPositions: IntArray) {
+        var y = (totalSize - sizes.sum()) / 2
+        for (index in sizes.indices) {
+            outPositions[index] = y
+            y += sizes[index]
+        }
     }
 }
 
@@ -404,6 +468,8 @@ private fun ShapeThumbnail(thumbnail: WidgetShapeThumbnail, selectedShape: Int, 
     val fill = colorResource(R.color.widget_settings_shape)
     val tint = colorResource(R.color.widget_settings_shape_selected)
     val check = colorResource(R.color.widget_settings_shape_check)
+    // UI85 applies ImageView's source-atop color filter before rasterizing the thumbnail.
+    val filter = if (selected) remember(tint) { ColorFilter.tint(tint, BlendMode.SrcAtop) } else null
     Box(modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)) {
         Canvas(Modifier.matchParentSize()) {
             val unit = size.width / 58f
@@ -416,9 +482,8 @@ private fun ShapeThumbnail(thumbnail: WidgetShapeThumbnail, selectedShape: Int, 
                         CornerRadius(radii[0]), CornerRadius(radii[1]), CornerRadius(radii[2]), CornerRadius(radii[3])))
                 }
             }
-            drawPath(path, fill)
+            drawPath(path, fill, colorFilter = filter)
             if (selected) {
-                drawPath(path, tint)
                 val cw = 25 * unit
                 val ch = 26 * unit
                 val ox = (size.width - cw) / 2f

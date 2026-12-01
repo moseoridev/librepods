@@ -101,6 +101,8 @@ fun SettingsScaffold(
     titleOffset: androidx.compose.ui.unit.Dp = 0.dp,
     compactToolbarTopPadding: androidx.compose.ui.unit.Dp? = null,
     keepTitleWhenScrolled: Boolean = false,
+    compactToolbarOffset: androidx.compose.ui.unit.Dp? = null,
+    compactTitleContent: (@Composable (Modifier) -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
     // The bottom fading edge is the scaffold's own, not the caller's: the original enables it from
@@ -115,7 +117,8 @@ fun SettingsScaffold(
     // The source token comes from a resource with default 0dp and h442dp 4dp.
     val toolbarTopPadding = compactToolbarTopPadding ?: if (configuration.screenHeightDp >= 442) 4.dp else 0.dp
     // bm.r case 9 passes this base offset to both wm.i3's Box and toolbar row.
-    val toolbarOffset = if (configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) (-2).dp else (-4).dp
+    val toolbarOffset = compactToolbarOffset ?:
+        if (configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) (-2).dp else (-4).dp
     // kw.t.D measures the full compact toolbar row. The two source padding/
     // negative-offset pairs round independently at fractional densities.
     val headerRowHeight = if (compact) 56.dp else 64.dp
@@ -242,9 +245,13 @@ fun SettingsScaffold(
                                     val density = LocalDensity.current
                                     CompositionLocalProvider(LocalDensity provides Density(density.density,
                                         if (subtitle != null) 1f else density.fontScale.coerceAtMost(1.3f))) {
-                                        Text(title, style = titleStyle,
-                                            modifier = Modifier.offset(y = titleOffset),
-                                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        val titleModifier = Modifier.offset(y = titleOffset)
+                                        if (compactTitleContent == null) {
+                                            Text(title, style = titleStyle, modifier = titleModifier,
+                                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        } else {
+                                            compactTitleContent(titleModifier)
+                                        }
                                         subtitle?.let { Text(it, style = SettingsStyle.CompactSubtitle,
                                             color = MaterialTheme.colorScheme.toolbarSubtitle,
                                             maxLines = 1, overflow = TextOverflow.Ellipsis) }
