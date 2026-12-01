@@ -320,6 +320,7 @@ private const val SharedMain = """
 fun Modifier.settingsExtraBottomFade(background: Color, scrollState: ScrollState,
     overhang: Boolean, maxBand: Dp = 120.dp, horizontalInset: Int = 0,
     useViewDrawPath: Boolean = false,
+    bottomOverhang: Dp = 0.dp,
 ): Modifier {
     val paint = remember(background, useViewDrawPath) {
         settingsBottomFadePaint(background.toArgb(), .04f, .35f, .6f, useViewDrawPath)
@@ -327,7 +328,9 @@ fun Modifier.settingsExtraBottomFade(background: Color, scrollState: ScrollState
     val shader = remember(paint) { checkNotNull(paint.shader) }
     val matrix = remember { android.graphics.Matrix() }
     return drawWithCache {
-        val limit = minOf(maxBand.roundToPx(), size.height.toInt() / 2)
+        // The View canvas can extend below the window while its fade ends at the visible edge.
+        val visibleHeight = size.height - bottomOverhang.roundToPx()
+        val limit = minOf(maxBand.roundToPx(), visibleHeight.toInt() / 2)
         onDrawWithContent {
             drawContent()
             val range = scrollState.maxValue
@@ -348,7 +351,7 @@ fun Modifier.settingsExtraBottomFade(background: Color, scrollState: ScrollState
             // NestedScrollView records the overlay after translating its canvas by -scrollY.
             // Keep that transform separate from the shader matrix to preserve dither coordinates.
             val scrollY = if (useViewDrawPath) scrollState.value.toFloat() else 0f
-            val scrollBottom = size.height + scrollY
+            val scrollBottom = visibleHeight + scrollY
             matrix.postTranslate(0f, scrollBottom)
             shader.setLocalMatrix(matrix)
             drawIntoCanvas { canvas ->

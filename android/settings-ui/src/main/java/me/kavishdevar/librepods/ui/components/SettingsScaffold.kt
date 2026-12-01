@@ -18,8 +18,10 @@
 
 package me.kavishdevar.librepods.ui.components
 
+import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.OverscrollEffect
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
@@ -104,12 +106,19 @@ fun SettingsScaffold(
     compactToolbarOffset: androidx.compose.ui.unit.Dp? = null,
     compactTitleContent: (@Composable (Modifier) -> Unit)? = null,
     fixedContentWidth: androidx.compose.ui.unit.Dp? = null,
+    scrollFling: FlingBehavior? = null,
+    scrollViewport: Modifier = Modifier,
+    scrollOverscroll: OverscrollEffect? = null,
     content: @Composable () -> Unit
 ) {
     // The bottom fading edge is the scaffold's own, not the caller's: the original enables it from
     // the content's scroll state (`wm.b2` reads `ScrollState.c()`). The scaffold owns the holder and
     // the scrolling screen reports into it through [SettingsScrollReporter], so the edge tracks whether
     // content remains below rather than being guessed per screen.
+    val scrollModifier = scrollState?.let { state ->
+        if (scrollOverscroll == null) Modifier.verticalScroll(state, flingBehavior = scrollFling)
+        else Modifier.verticalScroll(state, scrollOverscroll, flingBehavior = scrollFling)
+    } ?: Modifier
     val scrollHolder = remember { SettingsScrollState() }
     val configuration = LocalConfiguration.current
     // kw.m2.a reads WindowInfo's IntSize: this breakpoint is in pixels, not dp.
@@ -328,7 +337,7 @@ fun SettingsScaffold(
                                     val fade = if (viewportFade != null)
                                         viewportFade(scrollHolder.canScrollForward) else Modifier
                                     Box(Modifier.weight(1f).fillMaxHeight().then(fade)) {
-                                        Column(Modifier.fillMaxSize().verticalScroll(sourceScroll)) {
+                                        Column(Modifier.fillMaxSize().then(scrollViewport).then(scrollModifier)) {
                                             content()
                                         }
                                     }
@@ -342,7 +351,7 @@ fun SettingsScaffold(
                                     val fade = if (viewportFade != null)
                                         viewportFade(scrollHolder.canScrollForward) else Modifier
                                     Box(Modifier.weight(1f).fillMaxWidth().then(fade)) {
-                                        Column(Modifier.fillMaxSize().verticalScroll(sourceScroll)) {
+                                        Column(Modifier.fillMaxSize().then(scrollViewport).then(scrollModifier)) {
                                             content()
                                         }
                                     }
@@ -356,7 +365,7 @@ fun SettingsScaffold(
                                     end = padding.calculateEndPadding(layoutDirection),
                                     bottom = padding.calculateBottomPadding(),
                                 )
-                                Column(Modifier.fillMaxSize().verticalScroll(sourceScroll)
+                                Column(Modifier.fillMaxSize().then(scrollViewport).then(scrollModifier)
                                     .padding(scrollPadding).padding(bottom = 20.dp)) {
                                     // Always reserve the measured header, including for plain
                                     // content. A group column only adjusts its rounding split.

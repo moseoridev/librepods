@@ -8,7 +8,11 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.overscroll
+import androidx.compose.foundation.rememberOverscrollEffect
+import androidx.compose.foundation.withoutVisualEffect
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.horizontalScroll
@@ -56,6 +60,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.layout.boundsInRoot
@@ -93,7 +98,9 @@ import me.kavishdevar.librepods.ui.components.SettingsPlatformLabel
 import me.kavishdevar.librepods.ui.components.SettingsPreviewFrame
 import me.kavishdevar.librepods.ui.components.SettingsPressBackground
 import me.kavishdevar.librepods.ui.components.SettingsScaffold
+import me.kavishdevar.librepods.ui.components.rememberSettingsViewFling
 import me.kavishdevar.librepods.ui.components.settingsScrollbar
+import me.kavishdevar.librepods.ui.components.settingsViewScrollViewport
 import me.kavishdevar.librepods.ui.components.SettingsLevelSeekBar
 import me.kavishdevar.librepods.ui.components.SettingsSwitch
 import me.kavishdevar.librepods.ui.components.SettingsViewSwitch
@@ -158,6 +165,9 @@ internal fun WidgetSettingsScreen(
     // UI85 keeps the body 295 px below the window and its spacer carries both insets.
     val spacer = if (portrait) (baseSpacing + bottomInset - toolbarPx).coerceAtLeast(0f)
     else baseSpacing
+    // The portrait NestedScrollView extends below the window by the app bar section.
+    val scrollOverhang = if (portrait) with(density) { (topInset + toolbarPx).toDp() } else 0.dp
+    val overscroll = if (portrait) rememberOverscrollEffect() else null
     var hole by remember { mutableStateOf(Rect.Zero) }
     var menu by remember { mutableStateOf<MenuRequest?>(null) }
     val colourPopup = rememberSettingsChoicePopupState()
@@ -183,6 +193,16 @@ internal fun WidgetSettingsScreen(
             backLabel = stringResource(R.string.back),
             showBackButton = false,
             scrollState = scroll,
+            scrollFling = rememberSettingsViewFling(),
+            scrollViewport = if (portrait) {
+                Modifier.settingsViewScrollViewport(side, scrollOverhang)
+                    .graphicsLayer()
+                    .overscroll(overscroll)
+                    .background(page)
+                    .settingsExtraBottomFade(page, scroll, overhang = true,
+                        useViewDrawPath = true, bottomOverhang = scrollOverhang)
+            } else Modifier,
+            scrollOverscroll = overscroll?.withoutVisualEffect(),
             containerColor = Color.Transparent,
             titleOffset = dimensionResource(R.dimen.widget_settings_title_offset),
             compactToolbarTopPadding = 0.dp,
@@ -205,11 +225,11 @@ internal fun WidgetSettingsScreen(
             },
             viewportFade = {
                 Modifier.settingsScrollbar(scroll, sidePx, if (portrait) topInset + toolbarPx else 0, useViewFadeClock = true)
-                    .settingsExtraBottomFade(page, scroll, overhang = portrait, horizontalInset = sidePx,
-                        useViewDrawPath = true)
+                    .then(if (!portrait) Modifier.settingsExtraBottomFade(page, scroll, overhang = false,
+                        horizontalInset = sidePx, useViewDrawPath = true) else Modifier)
             },
         ) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = side)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = if (portrait) 0.dp else side)) {
                 SettingsGroupColumn(spacing = 0.dp) {
                     Column(Modifier.fillMaxWidth().widgetCardSurface(card, page)) {
                         if (devices.size > 1) {
@@ -238,7 +258,7 @@ internal fun WidgetSettingsScreen(
                         WidgetPublisher.previewGeometry(LocalContext.current, widgetId).type == WidgetGeometry.MEDIUM) {
                         ShapesSection(draft, subheader, card, page, onDraft)
                     }
-                    Spacer(Modifier.height(with(density) { spacer.toDp() }))
+                    Spacer(Modifier.height(with(density) { spacer.toDp() } + scrollOverhang))
                 }
             }
         }
