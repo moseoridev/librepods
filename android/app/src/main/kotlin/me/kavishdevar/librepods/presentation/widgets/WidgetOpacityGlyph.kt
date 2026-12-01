@@ -29,7 +29,7 @@ private const val BudsManagerPackage = "com.samsung.accessory.budsunitemgr"
 internal fun WidgetOpacityGlyph(modifier: Modifier) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
-    val source = remember(context, configuration) { loadManagerOpacityGlyph(context) }
+    val source = remember(context, configuration) { loadManagerWidgetDrawable(context, "sec_ic_opacity") }
     if (source != null) {
         SettingsDrawableImage(source, modifier)
     } else {
@@ -37,11 +37,15 @@ internal fun WidgetOpacityGlyph(modifier: Modifier) {
     }
 }
 
-private fun loadManagerOpacityGlyph(context: Context): Drawable? {
+internal fun loadManagerWidgetDrawable(context: Context, name: String, themed: Boolean = false): Drawable? {
     return try {
         val resources = context.packageManager.getResourcesForApplication(BudsManagerPackage)
-        val id = resources.getIdentifier("sec_ic_opacity", "drawable", BudsManagerPackage)
-        if (id == 0) null else resources.getDrawable(id, null)
+        val id = resources.getIdentifier(name, "drawable", BudsManagerPackage)
+        if (id == 0) return null
+        val theme = if (themed) resources.newTheme().apply {
+            applyStyle(resources.getIdentifier("WidgetSettingTheme", "style", BudsManagerPackage), true)
+        } else null
+        resources.getDrawable(id, theme)
     } catch (_: PackageManager.NameNotFoundException) {
         null
     } catch (_: Resources.NotFoundException) {

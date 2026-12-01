@@ -40,7 +40,6 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -85,7 +84,6 @@ import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.core.bluetooth.MacAddress
 import me.kavishdevar.librepods.database.apple.AppleEntity
 import me.kavishdevar.librepods.ui.components.SettingsGroupColumn
-import me.kavishdevar.librepods.ui.components.SettingsList
 import me.kavishdevar.librepods.ui.components.SettingsActionPill
 import me.kavishdevar.librepods.ui.components.SettingsActionPillBottomCenter
 import me.kavishdevar.librepods.ui.components.SettingsChoicePopup
@@ -98,6 +96,7 @@ import me.kavishdevar.librepods.ui.components.SettingsScaffold
 import me.kavishdevar.librepods.ui.components.settingsScrollbar
 import me.kavishdevar.librepods.ui.components.SettingsLevelSeekBar
 import me.kavishdevar.librepods.ui.components.SettingsSwitch
+import me.kavishdevar.librepods.ui.components.SettingsViewSwitch
 import me.kavishdevar.librepods.ui.components.settingsExtraBottomFade
 import me.kavishdevar.librepods.ui.theme.SettingsGroupShape
 import me.kavishdevar.librepods.ui.theme.SettingsStyle
@@ -212,13 +211,8 @@ internal fun WidgetSettingsScreen(
         ) {
             Column(Modifier.fillMaxWidth().padding(horizontal = side)) {
                 SettingsGroupColumn(spacing = 0.dp) {
-                    key(draft.background) {
-                    SettingsList(
-                        modifier = Modifier.widgetCardSurface(card, page),
-                        containerColor = Color.Transparent,
-                        clipEdgePaint = true,
-                    ) {
-                        if (devices.size > 1) item { _, _ ->
+                    Column(Modifier.fillMaxWidth().widgetCardSurface(card, page)) {
+                        if (devices.size > 1) {
                             val selected = devices.indexOfFirst { it.macAddress == deviceAddress }
                             SummaryRow(stringResource(R.string.widget_devices), deviceName(devicesById),
                                 text, accent) { headingBounds, _ ->
@@ -227,10 +221,8 @@ internal fun WidgetSettingsScreen(
                             }
                             SettingsDivider(divider)
                         }
-                        item { _, _ ->
-                            BackgroundRow(draft, text, onDraft)
-                        }
-                        if (draft.background) item { _, _ ->
+                        BackgroundRow(draft, text, onDraft)
+                        if (draft.background) {
                             SettingsDivider(divider)
                             OpacityBlock(draft, text, onDraft)
                             SettingsDivider(divider)
@@ -241,7 +233,6 @@ internal fun WidgetSettingsScreen(
                                 }
                             }
                         }
-                    }
                     }
                     if (draft.background &&
                         WidgetPublisher.previewGeometry(LocalContext.current, widgetId).type == WidgetGeometry.MEDIUM) {
@@ -315,9 +306,23 @@ private fun BackgroundRow(draft: WidgetPreferences, text: Color, onDraft: (Widge
         .padding(horizontal = RowInset), verticalAlignment = Alignment.CenterVertically) {
         SettingsPlatformLabel(stringResource(R.string.widget_background),
             R.dimen.widget_settings_primary_text, text, Modifier.weight(1f))
-        Box(Modifier.offset(x = SettingsStyle.SwitchFeedbackInset)) {
-            SettingsSwitch(draft.background, { onDraft(draft.copy(background = it)) },
-                stringResource(R.string.widget_background), compact = true, viewThumb = true)
+        val context = LocalContext.current
+        val configuration = LocalConfiguration.current
+        val selector = remember(context, configuration) {
+            val night = configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
+            loadManagerWidgetDrawable(context,
+                if (night == android.content.res.Configuration.UI_MODE_NIGHT_YES)
+                    "sesl_switch_thumb_selector_dark" else "sesl_switch_thumb_selector_light",
+                themed = true)
+        }
+        val description = stringResource(R.string.widget_background)
+        if (selector != null) {
+            SettingsViewSwitch(draft.background, { onDraft(draft.copy(background = it)) }, description, selector)
+        } else {
+            Box(Modifier.offset(x = SettingsStyle.SwitchFeedbackInset)) {
+                SettingsSwitch(draft.background, { onDraft(draft.copy(background = it)) },
+                    description, compact = true, viewThumb = true)
+            }
         }
     }
 }
