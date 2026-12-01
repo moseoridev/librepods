@@ -21,7 +21,9 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun SettingsSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit,
     contentDescription: String, modifier: Modifier = Modifier, enabled: Boolean = true,
-    compact: Boolean = false) {
+    compact: Boolean = false,
+    viewThumb: Boolean = false,
+) {
     val interactionSource = remember { MutableInteractionSource() }
     Box(modifier.then(if (compact) Modifier else Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp))
         .toggleable(checked, enabled = enabled, role = Role.Switch,
@@ -31,6 +33,6 @@ fun SettingsSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit,
         // Share the core/thumb feedback while this public control retains its
         // independent pointer, keyboard and named accessibility action.
         SettingsSwitchVisual(checked, enabled, dimControl = !compact,
-            interactionSource = interactionSource, feedbackEnabled = enabled)
+            interactionSource = interactionSource, feedbackEnabled = enabled, viewThumb = viewThumb)
     }
 }

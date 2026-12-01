@@ -327,7 +327,7 @@ private fun BackgroundRow(draft: WidgetPreferences, text: Color, onDraft: (Widge
             R.dimen.widget_settings_primary_text, text, Modifier.weight(1f))
         Box(Modifier.offset(x = SettingsStyle.SwitchFeedbackInset)) {
             SettingsSwitch(draft.background, { onDraft(draft.copy(background = it)) },
-                stringResource(R.string.widget_background), compact = true)
+                stringResource(R.string.widget_background), compact = true, viewThumb = true)
         }
     }
 }

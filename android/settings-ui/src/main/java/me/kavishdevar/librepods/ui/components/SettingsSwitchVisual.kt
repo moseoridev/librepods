@@ -42,6 +42,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -50,14 +51,19 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import me.kavishdevar.librepods.ui.R
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import me.kavishdevar.librepods.ui.theme.switchThumb
 import me.kavishdevar.librepods.ui.theme.interactionFeedback
 import me.kavishdevar.librepods.ui.theme.SettingsStyle
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /** Separate pointer feedback while the containing row owns accessibility and keyboard input. */
 @Composable
@@ -134,6 +140,7 @@ internal fun SettingsSwitchVisual(
     modifier: Modifier = Modifier,
     interactionSource: MutableInteractionSource? = null,
     feedbackEnabled: Boolean = enabled,
+    viewThumb: Boolean = false,
 ) {
     val position = remember { Animatable(if (checked) 1f else 0f) }
     LaunchedEffect(checked) {
@@ -165,13 +172,15 @@ internal fun SettingsSwitchVisual(
         settingsButtonFeedback(feedbackEnabled, interactionSource, SettingsStyle.PillShape)
     val thumbFeedback = if (interactionSource == null) Modifier else
         settingsSwitchThumbFeedback(feedbackEnabled, interactionSource)
+    val thumbColor = colors.switchThumb.copy(alpha = disabledAlpha)
+    val thumbArtwork = if (viewThumb) viewSwitchThumb(disabledAlpha) else Modifier.background(thumbColor, CircleShape)
     Layout(modifier = modifier.graphicsLayer { alpha = if (dimControl) disabledAlpha else 1f }
         .padding(start = startInset, end = SettingsStyle.SwitchFeedbackInset).then(coreFeedback), content = {
         Box(Modifier.size(32.dp, 20.dp)
             .background(track, RoundedCornerShape(50)))
         Box(Modifier.padding(2.dp).size(16.dp)
             .then(thumbFeedback)
-            .background(colors.switchThumb.copy(alpha = disabledAlpha), CircleShape))
+            .then(thumbArtwork))
     }) { measurables, constraints ->
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val track = measurables[0].measure(loose)
@@ -181,5 +190,22 @@ internal fun SettingsSwitchVisual(
             track.placeRelative(0, (height - track.height) / 2)
             thumb.placeRelative((progress * (track.width - thumb.width)).toInt(), (height - thumb.height) / 2)
         }
+    }
+}
+
+
+// SwitchCompat rasterizes a 16dp ellipse inside a 20dp VectorDrawable viewport.
+@Composable
+private fun viewSwitchThumb(alpha: Float): Modifier {
+    val context = LocalContext.current
+    val drawable = remember(context, alpha) {
+        requireNotNull(context.getDrawable(R.drawable.settings_view_switch_thumb)).mutate().apply {
+            this.alpha = (alpha * 255).roundToInt()
+        }
+    }
+    return Modifier.drawWithCache {
+        val inset = 2.dp.roundToPx()
+        drawable.setBounds(-inset, -inset, size.width.toInt() + inset, size.height.toInt() + inset)
+        onDrawBehind { drawIntoCanvas { drawable.draw(it.nativeCanvas) } }
     }
 }
