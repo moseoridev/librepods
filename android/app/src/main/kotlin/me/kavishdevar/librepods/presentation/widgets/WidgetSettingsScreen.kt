@@ -52,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
@@ -59,13 +60,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
-import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.layout.boundsInRoot
@@ -466,7 +464,7 @@ private fun ShapesSection(draft: WidgetPreferences, subheader: Color, card: Colo
                 .padding(horizontal = 30.dp), verticalAlignment = Alignment.CenterVertically) {
                 thumbnails.forEachIndexed { index, thumbnail ->
                     if (index > 0) Spacer(Modifier.width(12.dp))
-                    ShapeThumbnail(thumbnail, draft.shape, Modifier.width(58.dp).height(68.dp)) {
+                    ShapeThumbnail(thumbnail, draft.shape, card, Modifier.width(58.dp).height(68.dp)) {
                         onDraft(draft.copy(shape = thumbnail.shape))
                     }
                 }
@@ -476,7 +474,7 @@ private fun ShapesSection(draft: WidgetPreferences, subheader: Color, card: Colo
 }
 
 @Composable
-private fun ShapeThumbnail(thumbnail: WidgetShapeThumbnail, selectedShape: Int, modifier: Modifier,
+private fun ShapeThumbnail(thumbnail: WidgetShapeThumbnail, selectedShape: Int, card: Color, modifier: Modifier,
     onClick: () -> Unit) {
     val selected = thumbnail.shape == selectedShape
     val fill = colorResource(R.color.widget_settings_shape)
@@ -488,29 +486,22 @@ private fun ShapeThumbnail(thumbnail: WidgetShapeThumbnail, selectedShape: Int, 
     val mark = if (selected) remember(checkWidth, checkHeight, check) {
         rasterWidgetShapeCheck(checkWidth, checkHeight, check.toArgb()).asImageBitmap()
     } else null
-    // UI85 applies ImageView's source-atop color filter before rasterizing the thumbnail.
-    val filter = if (selected) remember(tint) { ColorFilter.tint(tint, BlendMode.SrcAtop) } else null
-    Box(modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)) {
-        Canvas(Modifier.matchParentSize()) {
-            val unit = size.width / 58f
-            val radii = thumbnail.corners.map { it * unit }
-            val path = if (thumbnail.smooth) {
-                WidgetSurface.smoothPath(size.width, size.height, radii).asComposePath()
-            } else {
-                Path().apply {
-                    addRoundRect(RoundRect(Rect(0f, 0f, size.width, size.height),
-                        CornerRadius(radii[0]), CornerRadius(radii[1]), CornerRadius(radii[2]), CornerRadius(radii[3])))
-                }
-            }
-            drawPath(path, fill, colorFilter = filter)
+    Box(modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null,
+        onClick = onClick).drawWithCache {
+        val width = size.width.toInt()
+        val height = size.height.toInt()
+        val thumbnailImage = rasterWidgetThumbnail(thumbnail, width, height, fill.toArgb(), card.toArgb(),
+            tint.toArgb().takeIf { selected }).asImageBitmap()
+        onDrawBehind {
+            drawImage(thumbnailImage)
             if (mark != null) {
                 // RelativeLayout centers the check ImageView with integer margins.
-                val x = (size.width.toInt() - checkWidth) / 2
-                val y = (size.height.toInt() - checkHeight) / 2
+                val x = (width - checkWidth) / 2
+                val y = (height - checkHeight) / 2
                 drawImage(mark, topLeft = Offset(x.toFloat(), y.toFloat()))
             }
         }
-    }
+    })
 }
 
 @Composable
