@@ -1,10 +1,12 @@
 package me.kavishdevar.librepods.ui.components
 
 import android.app.Dialog
+import android.content.Context
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
 import android.graphics.drawable.RippleDrawable
@@ -38,6 +40,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.lang.ref.WeakReference
 import kotlin.math.roundToInt
 import me.kavishdevar.librepods.ui.R
 import me.kavishdevar.librepods.ui.theme.settingsIsDarkTheme
@@ -199,12 +202,13 @@ fun SettingsNativeAlert(
         window.insetsController?.setSystemBarsAppearance(if (dark) 0 else bars, bars)
         if (SettingsWindowBlur.applyAlert(panel, dark, corner) && dark) {
             // The native dark middle panel supplies its own overlay above the blur.
-            body.background = GradientDrawable().apply {
-                setColor(0x1AFFFFFF)
-                cornerRadius = corner
-                runCatching {
-                    GradientDrawable::class.java.getDeclaredMethod("setSmoothCorner", Boolean::class.javaPrimitiveType!!)
-                        .apply { isAccessible = true }.invoke(this, true)
+            body.background = if (animateWindow) {
+                loadAlertMiddlePanel(context)
+            } else {
+                GradientDrawable().apply {
+                    setColor(0x1AFFFFFF)
+                    cornerRadius = corner
+                    enableAlertSmoothCorners()
                 }
             }
         }
@@ -214,5 +218,26 @@ fun SettingsNativeAlert(
             if (!animateWindow) SettingsWindowBlur.clear(panel)
             dialog.dismiss()
         }
+    }
+}
+
+private var alertMiddlePanelState = WeakReference<Drawable.ConstantState>(null)
+
+private fun loadAlertMiddlePanel(context: Context): GradientDrawable {
+    val drawable = context.applicationContext.getDrawable(R.drawable.settings_alert_middle_panel) as GradientDrawable
+    val state = drawable.constantState
+    // SESL sets smooth corners at inflation. Cached GradientState instances create
+    // new drawables without the flag. Keep the framework's weak cache unpinned.
+    if (alertMiddlePanelState.get() !== state) {
+        drawable.enableAlertSmoothCorners()
+        alertMiddlePanelState = WeakReference(state)
+    }
+    return drawable
+}
+
+private fun GradientDrawable.enableAlertSmoothCorners() {
+    runCatching {
+        GradientDrawable::class.java.getDeclaredMethod("setSmoothCorner", Boolean::class.javaPrimitiveType!!)
+            .apply { isAccessible = true }.invoke(this, true)
     }
 }
