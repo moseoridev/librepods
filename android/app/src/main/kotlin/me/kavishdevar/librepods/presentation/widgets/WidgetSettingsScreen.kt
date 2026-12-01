@@ -203,7 +203,11 @@ internal fun WidgetSettingsScreen(
             Column(Modifier.fillMaxWidth().padding(horizontal = side)) {
                 SettingsGroupColumn(spacing = 0.dp) {
                     key(draft.background) {
-                    SettingsList(containerColor = card, clipEdgePaint = true) {
+                    SettingsList(
+                        modifier = Modifier.widgetCardSurface(card, page),
+                        containerColor = Color.Transparent,
+                        clipEdgePaint = true,
+                    ) {
                         if (devices.size > 1) item { _, _ ->
                             val selected = devices.indexOfFirst { it.macAddress == deviceAddress }
                             SummaryRow(stringResource(R.string.widget_devices), deviceName(devicesById),
@@ -231,7 +235,7 @@ internal fun WidgetSettingsScreen(
                     }
                     if (draft.background &&
                         WidgetPublisher.previewGeometry(LocalContext.current, widgetId).type == WidgetGeometry.MEDIUM) {
-                        ShapesSection(draft, subheader, card, onDraft)
+                        ShapesSection(draft, subheader, card, page, onDraft)
                     }
                     Spacer(Modifier.height(with(density) { spacer.toDp() }))
                 }
@@ -440,7 +444,7 @@ private fun deviceName(device: AppleEntity?): String {
 }
 
 @Composable
-private fun ShapesSection(draft: WidgetPreferences, subheader: Color, card: Color,
+private fun ShapesSection(draft: WidgetPreferences, subheader: Color, card: Color, page: Color,
     onDraft: (WidgetPreferences) -> Unit) {
     Column(Modifier.fillMaxWidth()) {
         WidgetSettingsLabel(stringResource(R.string.widget_shape),
@@ -449,15 +453,14 @@ private fun ShapesSection(draft: WidgetPreferences, subheader: Color, card: Colo
                 top = dimensionResource(R.dimen.widget_settings_subheader_padding_top),
                 bottom = dimensionResource(R.dimen.widget_settings_subheader_padding_bottom)),
             weight = 600)
-        Surface(Modifier.fillMaxWidth().height(160.dp), shape = SettingsGroupShape(CornerRadiusDp), color = card) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 30.dp), verticalAlignment = Alignment.CenterVertically) {
-                    thumbnails.forEachIndexed { index, thumbnail ->
-                        if (index > 0) Spacer(Modifier.width(12.dp))
-                        ShapeThumbnail(thumbnail, draft.shape, Modifier.width(58.dp).height(68.dp)) {
-                            onDraft(draft.copy(shape = thumbnail.shape))
-                        }
+        Box(Modifier.fillMaxWidth().height(160.dp).widgetCardSurface(card, page),
+            contentAlignment = Alignment.CenterStart) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                .padding(horizontal = 30.dp), verticalAlignment = Alignment.CenterVertically) {
+                thumbnails.forEachIndexed { index, thumbnail ->
+                    if (index > 0) Spacer(Modifier.width(12.dp))
+                    ShapeThumbnail(thumbnail, draft.shape, Modifier.width(58.dp).height(68.dp)) {
+                        onDraft(draft.copy(shape = thumbnail.shape))
                     }
                 }
             }
