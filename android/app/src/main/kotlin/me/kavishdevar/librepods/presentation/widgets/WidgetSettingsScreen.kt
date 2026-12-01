@@ -100,7 +100,7 @@ import me.kavishdevar.librepods.ui.components.SettingsGroupColumn
 import me.kavishdevar.librepods.ui.components.SettingsList
 import me.kavishdevar.librepods.ui.components.SettingsScaffold
 import me.kavishdevar.librepods.ui.components.settingsScrollbar
-import me.kavishdevar.librepods.ui.components.SettingsSeekBar
+import me.kavishdevar.librepods.ui.components.SettingsLevelSeekBar
 import me.kavishdevar.librepods.ui.components.SettingsSwitch
 import me.kavishdevar.librepods.ui.components.settingsExtraBottomFade
 import me.kavishdevar.librepods.ui.theme.SettingsGroupShape
@@ -220,7 +220,7 @@ internal fun WidgetSettingsScreen(
                         }
                         if (draft.background) item { _, _ ->
                             SettingsDivider(divider)
-                            OpacityBlock(draft, text, accent, page, onDraft)
+                            OpacityBlock(draft, text, onDraft)
                             SettingsDivider(divider)
                             SummaryRow(stringResource(R.string.widget_colors), colorLabel(draft.color),
                                 text, accent) { headingBounds ->
@@ -322,23 +322,24 @@ private fun BackgroundRow(draft: WidgetPreferences, text: Color, onDraft: (Widge
 }
 
 @Composable
-private fun OpacityBlock(draft: WidgetPreferences, text: Color, accent: Color, page: Color,
+private fun OpacityBlock(draft: WidgetPreferences, text: Color,
     onDraft: (WidgetPreferences) -> Unit) {
     Column(Modifier.padding(horizontal = RowInset)) {
         Box(Modifier.fillMaxWidth().height(RowHeight), contentAlignment = Alignment.CenterStart) {
             WidgetSettingsLabel(stringResource(R.string.widget_opacity),
                 R.dimen.widget_settings_primary_text, text)
         }
-        Row(Modifier.fillMaxWidth().height(32.dp).offset(y = (-0.33f).dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            OpacityGlyph(Modifier.size(32.dp))
-            SettingsSeekBar(
-                draft.opacity.toFloat(),
-                { onDraft(draft.copy(opacity = it.roundToInt().coerceIn(0, 2))) },
-                0f..2f,
-                Modifier.weight(1f).padding(horizontal = 16.dp),
-                steps = 1, tickCount = 3, activeTrackColor = Color.Transparent,
-                tickInset = 3.33.dp,
+        val iconSize = dimensionResource(R.dimen.widget_settings_opacity_icon_size)
+        // RelativeLayout's centerVertical truncates the half-pixel above the 21dp seek bar.
+        Row(Modifier.fillMaxWidth().height(iconSize),
+            verticalAlignment = Alignment.Vertical { child, available -> (available - child) / 2 }) {
+            OpacityGlyph(Modifier.size(iconSize))
+            SettingsLevelSeekBar(
+                value = draft.opacity,
+                maximum = 2,
+                onValueChange = { onDraft(draft.copy(opacity = it)) },
+                contentDescription = stringResource(R.string.widget_opacity),
+                modifier = Modifier.weight(1f),
             )
         }
         Spacer(Modifier.height(11.dp))
