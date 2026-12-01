@@ -36,7 +36,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -112,7 +111,6 @@ private val PreviewHeight = 242.dp
 private val PreviewBottomGap = 20.dp
 private val RowInset = SettingsStyle.RowInset
 private val RowHeight = 56.dp
-private val FloatingMargin = 10.dp
 
 // The reference labels are TextViews: keep the platform font padding and its line box.
 private fun padded(style: TextStyle, size: androidx.compose.ui.unit.TextUnit? = null): TextStyle =
@@ -240,10 +238,12 @@ internal fun WidgetSettingsScreen(
             }
         }
         }
-        FloatingActions(onCancel, onSave, card, text, divider,
-            Modifier.align(Alignment.BottomCenter)
+        WidgetSettingsActions(
+            onCancel, onSave, text,
+            Modifier.align(WidgetActionsAlignment)
                 .windowInsetsPadding(WindowInsets.navigationBars)
-                .padding(bottom = FloatingMargin))
+                .padding(bottom = dimensionResource(R.dimen.widget_settings_floating_margin_bottom)),
+        )
         menu?.let { request ->
             ChoiceMenu(request, card, text, accent) { menu = null }
         }
@@ -544,33 +544,6 @@ private fun OpacityGlyph(modifier: Modifier) {
             }
         }
         drawCircle(outline, radius = radius, center = Offset(cx, cy), style = Stroke(width = unit))
-    }
-}
-
-@Composable
-private fun FloatingActions(onCancel: () -> Unit, onSave: () -> Unit, card: Color, text: Color,
-    divider: Color, modifier: Modifier) {
-    val bg = colorResource(R.color.widget_settings_floating)
-    val floatingDivider = colorResource(R.color.widget_settings_floating_divider)
-    Surface(modifier, shape = RoundedCornerShape(percent = 50), color = bg,
-        shadowElevation = 4.dp) {
-        Row(Modifier.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            FloatingButton(stringResource(R.string.widget_cancel), text, onCancel)
-            Box(Modifier.width(1.dp).height(16.dp).padding(vertical = 0.dp)
-                .drawWithContent { drawRect(floatingDivider); drawContent() })
-            FloatingButton(stringResource(R.string.widget_save), text, onSave)
-        }
-    }
-}
-
-@Composable
-private fun FloatingButton(label: String, text: Color, onClick: () -> Unit) {
-    Box(Modifier.heightIn(min = 40.dp).widthIn(min = 90.5.dp)
-        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-        .padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
-        Text(label, style = padded(SettingsStyle.RowTitle, 17.sp).copy(fontWeight = FontWeight.SemiBold),
-            color = text, maxLines = 1,
-            modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 2.dp, bottom = 4.dp))
     }
 }
 

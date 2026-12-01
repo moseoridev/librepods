@@ -57,7 +57,8 @@
     <dimen name="widget_settings_floating_margin_bottom">10dp</dimen>
     <dimen name="widget_settings_floating_padding">6dp</dimen>
     <dimen name="widget_settings_floating_elevation">4dp</dimen>
-    <dimen name="widget_settings_floating_button_height">40dp</dimen>
+    <dimen name="widget_settings_floating_height">52dp</dimen>
+    <dimen name="widget_settings_floating_label_min_height">36dp</dimen>
     <dimen name="widget_settings_floating_button_min_width">90.5dp</dimen>
     <dimen name="widget_settings_floating_button_max_width">173.5dp</dimen>
     <dimen name="widget_settings_floating_button_side_padding">10dp</dimen>
@@ -66,6 +67,7 @@
     <dimen name="widget_settings_floating_highlight_horizontal">6dp</dimen>
     <dimen name="widget_settings_floating_text">17dp</dimen>
     <dimen name="widget_settings_floating_divider_height">16dp</dimen>
+    <dimen name="widget_settings_floating_divider_width">1dp</dimen>
     <!-- sesl_alert_dialog body text mount, read from the Manager's bundled SESL resources
          (sesl_dialog_body_text_scroll_padding_*, _padding_bottom). The framework's own SESL copy
          in this build differs, so the discard prompt sets them explicitly. -->
