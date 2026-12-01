@@ -31,6 +31,11 @@ fun SettingsPressBackground(
         modifier = modifier,
         update = { if (it.background !== drawable) it.background = drawable },
     )
+    ForwardSettingsPress(view, interactionSource)
+}
+
+@Composable
+internal fun ForwardSettingsPress(view: View?, interactionSource: InteractionSource) {
     LaunchedEffect(view, interactionSource) {
         val background = view ?: return@LaunchedEffect
         var active: PressInteraction.Press? = null

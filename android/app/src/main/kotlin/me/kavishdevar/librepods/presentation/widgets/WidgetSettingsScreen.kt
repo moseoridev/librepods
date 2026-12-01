@@ -58,7 +58,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -69,7 +68,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.dimensionResource
-import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.PlatformTextStyle
@@ -89,6 +87,7 @@ import me.kavishdevar.librepods.ui.components.SettingsActionPillBottomCenter
 import me.kavishdevar.librepods.ui.components.SettingsChoicePopup
 import me.kavishdevar.librepods.ui.components.rememberSettingsChoicePopupState
 import me.kavishdevar.librepods.ui.components.SettingsDialogAction
+import me.kavishdevar.librepods.ui.components.SettingsDrawableImage
 import me.kavishdevar.librepods.ui.components.SettingsNativeAlert
 import me.kavishdevar.librepods.ui.components.SettingsPlatformLabel
 import me.kavishdevar.librepods.ui.components.SettingsPreviewFrame
@@ -467,22 +466,21 @@ private fun ShapeThumbnail(thumbnail: WidgetShapeThumbnail, selectedShape: Int, 
     val mark = if (selected) remember(checkWidth, checkHeight, check) {
         rasterWidgetShapeCheck(checkWidth, checkHeight, check.toArgb()).asImageBitmap()
     } else null
-    Box(modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null,
-        onClick = onClick).drawWithCache {
-        val width = size.width.toInt()
-        val height = size.height.toInt()
-        outline.setBounds(0, 0, width, height)
-        outline.colorFilter = if (selected) PorterDuffColorFilter(tint.toArgb(), PorterDuff.Mode.SRC_ATOP) else null
-        onDrawBehind {
-            drawIntoCanvas { outline.draw(it.nativeCanvas) }
-            if (mark != null) {
-                // RelativeLayout centers the check ImageView with integer margins.
-                val x = (width - checkWidth) / 2
-                val y = (height - checkHeight) / 2
-                drawImage(mark, topLeft = Offset(x.toFloat(), y.toFloat()))
-            }
+    val press = remember { MutableInteractionSource() }
+    val filter = if (selected) remember(tint) {
+        PorterDuffColorFilter(tint.toArgb(), PorterDuff.Mode.SRC_ATOP)
+    } else null
+    Box(modifier.clickable(interactionSource = press, indication = null, onClick = onClick)) {
+        SettingsDrawableImage(outline, Modifier.matchParentSize(), press, filter)
+        if (mark != null) {
+            Spacer(Modifier.matchParentSize().drawWithCache {
+                // FrameLayout centers the check ImageView with integer margins.
+                val x = (size.width.toInt() - checkWidth) / 2
+                val y = (size.height.toInt() - checkHeight) / 2
+                onDrawBehind { drawImage(mark, topLeft = Offset(x.toFloat(), y.toFloat())) }
+            })
         }
-    })
+    }
 }
 
 @Composable
