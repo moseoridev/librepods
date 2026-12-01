@@ -346,6 +346,7 @@ private fun OpacityBlock(draft: WidgetPreferences, text: Color,
                 onValueChange = { onDraft(draft.copy(opacity = it)) },
                 contentDescription = stringResource(R.string.widget_opacity),
                 modifier = Modifier.weight(1f),
+                viewLevelTouch = true,
             )
         }
         Spacer(Modifier.height(11.dp))
