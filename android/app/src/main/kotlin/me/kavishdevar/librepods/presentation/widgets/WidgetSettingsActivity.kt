@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
+import android.os.Handler
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
@@ -95,8 +96,11 @@ class WidgetSettingsActivity : ComponentActivity() {
             (application as LibrePodsApplication).widgetConfigRepository.setWidgetConfig(WidgetConfigEntity(widgetId, address))
         }
         WidgetPreferences.write(this, widgetId, draft)
-        WidgetPublisher.update(this, forceIds = setOf(widgetId))
         setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
+        val appContext = applicationContext
+        val savedWidget = widgetId
+        // Manager schedules the provider refresh with a 600 ms delay.
+        Handler(mainLooper).postDelayed({ WidgetPublisher.update(appContext, forceIds = setOf(savedWidget)) }, 600L)
         finish()
     }
 }
