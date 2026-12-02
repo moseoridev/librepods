@@ -94,10 +94,10 @@ The debug APK includes `SettingsFixtureActivity`. It renders the **same** `BudsD
 After installing a FOSS debug APK within authorized device work, open a fixture on a selected phone or emulator:
 
 ```sh
-python3 tools/settings_ui_fixture.py --serial DEVICE_SERIAL --scenario charging --theme dark
-python3 tools/settings_ui_fixture.py --serial DEVICE_SERIAL --scenario zero_unknown --width-dp 320 --font-scale 1.5
-python3 tools/settings_ui_fixture.py --serial DEVICE_SERIAL --scenario headset
-python3 tools/settings_ui_fixture.py --serial DEVICE_SERIAL --page Version
+uv run python tools/settings_ui_fixture.py --serial DEVICE_SERIAL --scenario charging --theme dark
+uv run python tools/settings_ui_fixture.py --serial DEVICE_SERIAL --scenario zero_unknown --width-dp 320 --font-scale 1.5
+uv run python tools/settings_ui_fixture.py --serial DEVICE_SERIAL --scenario headset
+uv run python tools/settings_ui_fixture.py --serial DEVICE_SERIAL --page Version
 ```
 
 Use `--help` for pages, models and scenarios, including `pending` (requests never become acknowledgements), `disconnected` and `long_name`. Width and font overrides affect only this composition, including its layout configuration; they do not change the device's density/font settings. They simulate logical viewports, not different physical devices or OEM font renderers. The host application's ordinary Application initialization still runs; this entry does not instantiate the real connection route.
@@ -123,15 +123,15 @@ When comparing it with a Manager capture, hold the two capture sessions to the s
 Build `:app:assembleFossDebug :app:assembleFossDebugAndroidTest` with the options above, then run:
 
 ```sh
-python3 tools/settings_ui_fixture.py --serial DEVICE_SERIAL --run-tests
+uv run python tools/settings_ui_fixture.py --serial DEVICE_SERIAL --run-tests
 ```
 
 `DeviceSettingsCaptureTest` is a **separate evidence-generation job**, not a visual regression test. It renders16 pages at320/360/412/600dp × light/dark × font1.0/1.5:256 conditions,512 top/bottom captures and overlapping intermediate scroll frames for long pages. Capture-only checks bound scroll progress; they do not assert visual equality. Screenshots include native dialog/system windows through UiAutomation; the capture window sets status/navigation icon contrast for the selected theme without changing system theme. The system redraws those icons on a later traversal than the `WindowCompat` call, so the job now waits for Compose idle, the instrumentation idle sync and250ms before the first capture of a condition. Without that wait, the first light-theme capture after a dark condition can retain the previous light-on-light icons: reproduced 2026-11-07 on `R3CY406Y74P` (three dark→light transitions in one run), fixed by the wait (eight of eight light frames correct), and the product `MainActivity` path was verified correct throughout. Treat such a frame as a capture artifact, not product rendering. Name-dialog transitions wait400ms for the platform window animation, which Compose idle does not track. Inspect those captures against the retained iOS hierarchy and Buds source-role evidence; a successful render/capture does not establish correct pixels or absence of all clipping.
 
 ```sh
-python3 tools/settings_ui_fixture.py --serial DEVICE_SERIAL --run-tests --capture-matrix
+uv run python tools/settings_ui_fixture.py --serial DEVICE_SERIAL --run-tests --capture-matrix
 # After a page-specific visual change:
-python3 tools/settings_ui_fixture.py --serial DEVICE_SERIAL --run-tests --capture-matrix --capture-page Name
+uv run python tools/settings_ui_fixture.py --serial DEVICE_SERIAL --run-tests --capture-matrix --capture-page Name
 ```
 
 Use `--test-method METHOD` to rerun one behavior while resolving a failure; it is mutually exclusive with `--capture-matrix`. The helper updates both APKs with `adb install -r -t`, invokes the selected instrumentation class directly and pulls captures to `android/app/build/outputs/settings-fixtures/` (`--output` overrides it). Both apps/data stay installed. Test windows hold `FLAG_KEEP_SCREEN_ON` only for their lifetime; no timeout, density or font setting is changed. The phone must be unlocked before starting. Do not use Gradle's `connectedFossDebugAndroidTest` on the maintainer's configured phone: this AGP runner uninstalls the target app after testing. Its first run removed the main app/local data on2026-11-06; the direct runner avoids that cleanup. Device execution requires authorized scope. UI results do not establish firmware command acceptance, connection lifetime, power savings or universal pixel parity.

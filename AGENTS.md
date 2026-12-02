@@ -14,6 +14,8 @@ Follow explicit user instructions over this file and skill guidance. If a skill 
 
 Lead with the result, use plain language and concise paragraphs, and report relevant evidence and limitations. Give short progress updates for meaningful findings or changes in direction. Use lists when they make steps or comparisons easier to follow.
 
+Run every Python invocation through uv: `uv run python …`, `uv run --with <pkg> python …` for extra dependencies, or `uvx <tool>`. Do not call `python3`, `pip` or a virtualenv interpreter directly, including throwaway helper scripts and heredocs. Repeat this rule in every delegated worker brief.
+
 ## Read according to the task
 
 - Android setup or builds: [development guide](docs/android-development.md).
