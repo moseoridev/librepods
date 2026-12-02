@@ -1,9 +1,12 @@
 package me.kavishdevar.librepods.ui.components
 
+import android.animation.AnimatorInflater
+import android.animation.ValueAnimator
 import android.app.Dialog
 import android.content.Context
 import android.content.res.ColorStateList
 import android.content.res.Configuration
+import android.graphics.BlendMode
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
@@ -18,6 +21,8 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.view.animation.LinearInterpolator
+import android.view.animation.PathInterpolator
 import android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
 import android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
 import android.view.WindowManager
@@ -52,6 +57,7 @@ fun SettingsNativeAlert(
     actions: List<SettingsDialogAction>,
     onDismissRequest: () -> Unit,
     animateWindow: Boolean = false,
+    actionRecoil: Boolean = false,
 ) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
@@ -62,7 +68,7 @@ fun SettingsNativeAlert(
     val currentActions by rememberUpdatedState(actions)
     val actionAppearance = actions.map { Triple(it.label, it.enabled, it.tint) }
 
-    DisposableEffect(context, configuration, dark, density, layout, message, actionAppearance, animateWindow) {
+    DisposableEffect(context, configuration, dark, density, layout, message, actionAppearance, animateWindow, actionRecoil) {
         val inLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         val themeMode = if (dark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
         val theme = Configuration(configuration).apply {
@@ -128,13 +134,16 @@ fun SettingsNativeAlert(
                 setTextSize(TypedValue.COMPLEX_UNIT_PX, sp(17))
                 setTextColor(if (action.tint.isSpecified) action.tint.toArgb() else mainColor)
                 gravity = Gravity.CENTER
-                stateListAnimator = null
+                stateListAnimator = if (actionRecoil) {
+                    AnimatorInflater.loadStateListAnimator(viewsContext, R.animator.settings_alert_action_recoil)
+                } else null
                 minWidth = dp(42)
                 minHeight = dp(36)
                 minimumWidth = minWidth
                 minimumHeight = minHeight
                 background = InsetDrawable(
-                    RippleDrawable(
+                    if (actionRecoil) AlertActionRecoil(if (dark) 0x33FFFFFF else 0x1A000000, corner)
+                    else RippleDrawable(
                         ColorStateList.valueOf(if (dark) 0x33FFFFFF else 0x1A000000),
                         null,
                         GradientDrawable().apply {
@@ -146,7 +155,15 @@ fun SettingsNativeAlert(
                 // The inset recoil drawable supplies 4dp horizontal content padding.
                 setPaddingRelative(dp(4), 0, dp(4), 0)
                 isEnabled = action.enabled
-                setOnClickListener { currentActions[index].onClick() }
+                setOnClickListener {
+                    if (actionRecoil) {
+                        // AlertController queues the action before the dismiss message.
+                        post { currentActions[index].onClick() }
+                        post { dialog.dismiss() }
+                    } else {
+                        currentActions[index].onClick()
+                    }
+                }
             }
         }
         val screenWidth = dp(configuration.screenWidthDp)
@@ -239,5 +256,50 @@ private fun GradientDrawable.enableAlertSmoothCorners() {
     runCatching {
         GradientDrawable::class.java.getDeclaredMethod("setSmoothCorner", Boolean::class.javaPrimitiveType!!)
             .apply { isAccessible = true }.invoke(this, true)
+    }
+}
+
+private class AlertActionRecoil(private val recoilColor: Int, radius: Float) : GradientDrawable() {
+    private val press = LinearInterpolator()
+    private val release = PathInterpolator(.17f, .17f, .67f, 1f)
+    private var target = 0f
+    private val strength = ValueAnimator.ofFloat(0f).apply {
+        addUpdateListener { animator ->
+            val alpha = ((animator.animatedValue as Float) * Color.alpha(recoilColor)).toInt()
+            setTint((recoilColor and 0x00FFFFFF) or (alpha shl 24))
+        }
+    }
+
+    init {
+        cornerRadius = radius
+        setColor(Color.BLACK)
+        enableAlertSmoothCorners()
+        setTintBlendMode(BlendMode.SRC_IN)
+        setTint(0)
+    }
+
+    override fun isStateful() = true
+
+    override fun onStateChange(state: IntArray): Boolean {
+        val next = when {
+            android.R.attr.state_pressed in state -> 1f
+            android.R.attr.state_hovered in state -> .6f
+            android.R.attr.state_focused in state -> .8f
+            else -> 0f
+        }
+        if (target == next) return super.onStateChange(state)
+        val previous = strength.animatedValue as Float
+        strength.cancel()
+        strength.setFloatValues(if (target == 1f && next == 0f) 1f else previous, next)
+        strength.interpolator = if (next == 0f) release else press
+        strength.duration = if (next == 0f) 350L else 100L
+        target = next
+        strength.start()
+        return true
+    }
+
+    override fun jumpToCurrentState() {
+        super.jumpToCurrentState()
+        if (strength.isStarted) strength.end()
     }
 }
