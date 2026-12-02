@@ -99,11 +99,13 @@ object MediaController {
         audioManager.registerAudioPlaybackCallback(cb, null)
     }
 
+    @Synchronized
     fun release() {
         if (!initialized) return
         initialized = false
         audioManager.unregisterAudioPlaybackCallback(cb)
         sharedPreferences.unregisterOnSharedPreferenceChangeListener(preferenceChangeListener)
+        volumeTransition = null
         handler.removeCallbacksAndMessages(null)
         initialVolume?.let { audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, it, 0) }
         initialVolume = null
@@ -400,20 +402,32 @@ object MediaController {
         initialVolume = null
     }
 
+    private var volumeTransition: Runnable? = null
+
     private fun smoothVolumeTransition(fromVolume: Int, toVolume: Int) {
         Log.d("MediaController", "Smooth volume transition from $fromVolume to $toVolume")
         val step = if (fromVolume < toVolume) 1 else -1
         val delay = 50L
         var currentVolume = fromVolume
 
-        handler.post(object : Runnable {
+        volumeTransition?.let(handler::removeCallbacks)
+        volumeTransition = null
+        if (fromVolume == toVolume) return
+        val transition = object : Runnable {
             override fun run() {
-                if (currentVolume != toVolume) {
+                synchronized(MediaController) {
+                    if (volumeTransition !== this) return
                     currentVolume += step
                     audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, currentVolume, 0)
-                    handler.postDelayed(this, delay)
+                    if (currentVolume == toVolume) {
+                        volumeTransition = null
+                    } else {
+                        handler.postDelayed(this, delay)
+                    }
                 }
             }
-        })
+        }
+        volumeTransition = transition
+        handler.post(transition)
     }
 }
