@@ -303,6 +303,7 @@ internal fun WidgetSettingsScreen(
             SettingsNativeAlert(
                 animateWindow = true,
                 actionRecoil = true,
+                bodyTopPadding = dimensionResource(R.dimen.widget_settings_discard_top_padding),
                 message = stringResource(R.string.widget_unsaved_changes),
                 onDismissRequest = { onDiscardDecision(false, false) },
                 actions = listOf(

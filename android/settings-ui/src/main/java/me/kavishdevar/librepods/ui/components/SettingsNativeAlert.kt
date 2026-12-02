@@ -42,6 +42,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -58,6 +59,7 @@ fun SettingsNativeAlert(
     onDismissRequest: () -> Unit,
     animateWindow: Boolean = false,
     actionRecoil: Boolean = false,
+    bodyTopPadding: Dp = 24.dp,
 ) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
@@ -68,7 +70,7 @@ fun SettingsNativeAlert(
     val currentActions by rememberUpdatedState(actions)
     val actionAppearance = actions.map { Triple(it.label, it.enabled, it.tint) }
 
-    DisposableEffect(context, configuration, dark, density, layout, message, actionAppearance, animateWindow, actionRecoil) {
+    DisposableEffect(context, configuration, dark, density, layout, message, actionAppearance, animateWindow, actionRecoil, bodyTopPadding) {
         val inLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         val themeMode = if (dark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
         val theme = Configuration(configuration).apply {
@@ -94,7 +96,7 @@ fun SettingsNativeAlert(
         }
         val body = LinearLayout(viewsContext).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(24), 0, 0)
+            setPadding(0, with(density) { bodyTopPadding.roundToPx() }, 0, 0)
         }
         val text = TextView(viewsContext).apply {
             this.text = message
