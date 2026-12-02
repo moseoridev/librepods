@@ -112,13 +112,14 @@ fun AppSettingsScreen(
     StyledScaffold(
         title = stringResource(R.string.settings),
         navigateBack = navigateBack,
-        contentBelowTopFade = true,
+        samsungScrollState = scrollState,
+        samsungExpandableHeader = true,
     ) { topPadding, bottomPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)
-                .verticalScroll(scrollState)
+                .then(if (samsung) Modifier else Modifier.verticalScroll(scrollState))
                 .padding(horizontal = 16.dp)
         ) {
             Spacer(modifier = Modifier.height(topPadding))

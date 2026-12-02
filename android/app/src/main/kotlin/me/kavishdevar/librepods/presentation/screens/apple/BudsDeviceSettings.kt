@@ -230,6 +230,7 @@ private fun DevicePageContent(
             showBackButton = page != pages.firstOrNull() || navigateBack != null,
             onNavigateBack = { if (pages.lastOrNull() == page) back() },
             navigationIcon = { BudsBackIcon() },
+            expandableHeader = page == DevicePage.Head,
             scrollState = scroll,
             background = if (page == DevicePage.Home) ({ BudsHomeBackdrop(darkTheme) }) else null,
         ) {

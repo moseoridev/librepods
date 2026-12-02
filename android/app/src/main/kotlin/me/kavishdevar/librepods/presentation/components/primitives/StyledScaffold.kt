@@ -28,6 +28,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -95,6 +96,8 @@ fun StyledScaffold(
     actionButtons: List<@Composable (hazeInput: HazeInput) -> Unit> = emptyList(),
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     contentBelowTopFade: Boolean = false,
+    samsungScrollState: ScrollState? = null,
+    samsungExpandableHeader: Boolean = false,
     content: @Composable BoxScope.(topPadding: Dp, bottomPadding: Dp) -> Unit
 ) {
     val design = LocalDesign.current
@@ -111,9 +114,14 @@ fun StyledScaffold(
             actionButtons = actionButtons.map { action -> { action(HazeInput.Content) } },
             snackbarHostState = snackbarHostState,
             contentBelowTopFade = contentBelowTopFade,
+            scrollState = samsungScrollState,
+            expandableHeader = samsungExpandableHeader,
         ) {
-            val bottomPadding = WindowInsets.navigationBars
-                .asPaddingValues().calculateBottomPadding()
+            val bottomPadding = if (samsungScrollState == null) {
+                WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            } else {
+                0.dp
+            }
             Box(Modifier.fillMaxSize()) { content(0.dp, bottomPadding) }
         }
         return
