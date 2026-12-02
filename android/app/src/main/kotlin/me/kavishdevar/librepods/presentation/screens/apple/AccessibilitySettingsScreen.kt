@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.debounce
 import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.core.bluetooth.aacp.types.ControlCommandIdentifier
@@ -250,6 +251,7 @@ fun AccessibilitySettingsScreen(
                 snapshotFlow {
                     toneVolumeValue.floatValue
                 }
+                    .drop(1)
                     .debounce(100.milliseconds)
                     .collect {
                         viewModel.setControlCommand(
