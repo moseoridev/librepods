@@ -1,5 +1,7 @@
 package me.kavishdevar.librepods.presentation.components.common
 
+import android.annotation.SuppressLint
+import android.bluetooth.BluetoothManager
 import android.companion.AssociationInfo
 import android.companion.AssociationRequest
 import android.companion.BluetoothDeviceFilter
@@ -18,6 +20,7 @@ import me.kavishdevar.librepods.bluetooth.CompanionConnection
 import me.kavishdevar.librepods.presentation.components.primitives.StyledListItem
 import me.kavishdevar.librepods.presentation.components.primitives.StyledListItemOrientation
 
+@SuppressLint("MissingPermission") // Bluetooth access is granted by app setup.
 @Composable
 fun BackgroundConnectionSettings() {
     val context = LocalContext.current
@@ -39,8 +42,19 @@ fun BackgroundConnectionSettings() {
         onClick = {
             try {
                 val manager = checkNotNull(context.getSystemService(CompanionDeviceManager::class.java))
-                val filter = BluetoothDeviceFilter.Builder().addServiceUuid(CompanionConnection.AIRPODS_UUID, null).build()
-                manager.associate(AssociationRequest.Builder().addDeviceFilter(filter).build(),
+                val pairedAirPods = context.getSystemService(BluetoothManager::class.java)?.adapter
+                    ?.bondedDevices.orEmpty().filter { it.uuids?.contains(CompanionConnection.AIRPODS_UUID) == true }
+                    .singleOrNull()
+                val request = AssociationRequest.Builder()
+                val filter = BluetoothDeviceFilter.Builder()
+                if (pairedAirPods != null) {
+                    // CDM can find an already bonded device when given a single exact address.
+                    request.setSingleDevice(true)
+                    filter.setAddress(pairedAirPods.address)
+                } else {
+                    filter.addServiceUuid(CompanionConnection.AIRPODS_UUID, null)
+                }
+                manager.associate(request.addDeviceFilter(filter.build()).build(),
                     context.mainExecutor, object : CompanionDeviceManager.Callback() {
                         override fun onAssociationPending(intentSender: IntentSender) {
                             launcher.launch(IntentSenderRequest.Builder(intentSender).build())
