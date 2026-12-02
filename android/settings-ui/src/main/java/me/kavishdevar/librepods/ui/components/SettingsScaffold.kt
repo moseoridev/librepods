@@ -102,6 +102,8 @@ fun SettingsScaffold(
     titleStyle: TextStyle = SettingsStyle.CompactTitle,
     titleOffset: androidx.compose.ui.unit.Dp = 0.dp,
     compactToolbarTopPadding: androidx.compose.ui.unit.Dp? = null,
+    compactToolbarHeight: androidx.compose.ui.unit.Dp? = null,
+    compactToolbarInsets: WindowInsets? = null,
     keepTitleWhenScrolled: Boolean = false,
     compactToolbarOffset: androidx.compose.ui.unit.Dp? = null,
     compactTitleContent: (@Composable (Modifier) -> Unit)? = null,
@@ -132,7 +134,7 @@ fun SettingsScaffold(
         if (configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) (-2).dp else (-4).dp
     // kw.t.D measures the full compact toolbar row. The two source padding/
     // negative-offset pairs round independently at fractional densities.
-    val headerRowHeight = if (compact) 56.dp else 64.dp
+    val headerRowHeight = compactToolbarHeight ?: if (compact) 56.dp else 64.dp
     val canExpand = visible && expandableHeader && configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
     val range = with(LocalDensity.current) { if (canExpand) 198.dp.toPx() else 0f }
     val scope = rememberCoroutineScope()
@@ -217,7 +219,7 @@ fun SettingsScaffold(
                         // sum rounds to 22px at 450dpi rather than a combined 8dp's 23px.
                         // wm.i3 supplies transparent compact-header containers. The content's
                         // distinct indicator-background fade remains visible underneath.
-                        Column(Modifier.windowInsetsPadding(TopAppBarDefaults.windowInsets)
+                        Column(Modifier.windowInsetsPadding(compactToolbarInsets ?: TopAppBarDefaults.windowInsets)
                             .padding(top = toolbarTopPadding)) {
                             Box(Modifier.fillMaxWidth().padding(top = toolbarTopPadding)
                                 .offset(y = toolbarOffset)

@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -98,6 +100,7 @@ import me.kavishdevar.librepods.ui.components.SettingsPressBackground
 import me.kavishdevar.librepods.ui.components.SettingsScaffold
 import me.kavishdevar.librepods.ui.components.rememberSettingsViewFling
 import me.kavishdevar.librepods.ui.components.settingsScrollbar
+import me.kavishdevar.librepods.ui.components.settingsViewScrollViewport
 import me.kavishdevar.librepods.ui.components.SettingsLevelSeekBar
 import me.kavishdevar.librepods.ui.components.SettingsSwitch
 import me.kavishdevar.librepods.ui.components.SettingsViewSwitch
@@ -161,7 +164,11 @@ internal fun WidgetSettingsScreen(
     val baseSpacing = with(density) { 140.dp.toPx() }
     // UI85 keeps the body 295 px below the window and its spacer carries both insets.
     val spacer = if (portrait) (baseSpacing + bottomInset - toolbarPx).coerceAtLeast(0f)
-    else baseSpacing
+    else 0f
+    val landscapeToolbarHeight = if (configuration.screenHeightDp >= 442) 64.dp else 56.dp
+    val landscapeScrollOverhang = with(density) {
+        landscapeToolbarHeight - maxOf(16.dp, bottomInset.toDp())
+    }
     // The portrait NestedScrollView extends below the window by the app bar section.
     val scrollOverhang = if (portrait) with(density) { (topInset + toolbarPx).toDp() } else 0.dp
     val viewScroll = remember { SettingsPlatformScrollState() }
@@ -191,11 +198,15 @@ internal fun WidgetSettingsScreen(
             showBackButton = false,
             scrollState = scroll,
             scrollFling = rememberSettingsViewFling(),
+            scrollViewport = if (portrait) Modifier else Modifier.settingsViewScrollViewport(
+                0.dp, landscapeScrollOverhang.coerceAtLeast(0.dp)),
             scrollBody = if (portrait) { content ->
                 SettingsPlatformScrollBody(viewScroll, page, side, scrollOverhang, content)
             } else null,
             containerColor = Color.Transparent,
-            titleOffset = dimensionResource(R.dimen.widget_settings_title_offset),
+            titleOffset = if (portrait) dimensionResource(R.dimen.widget_settings_title_offset) else 0.dp,
+            compactToolbarHeight = landscapeToolbarHeight.takeUnless { portrait },
+            compactToolbarInsets = if (portrait) null else WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
             compactToolbarTopPadding = 0.dp,
             compactToolbarOffset = 0.dp,
             compactTitleContent = { modifier ->
@@ -221,7 +232,11 @@ internal fun WidgetSettingsScreen(
                         useViewDrawPath = true)
             },
         ) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = if (portrait) 0.dp else side)) {
+            val landscapeStart = if (configuration.smallestScreenWidthDp >= 600) 24.dp else 20.dp
+            Column(Modifier.fillMaxWidth().padding(
+                start = if (portrait) 0.dp else landscapeStart,
+                end = if (portrait) 0.dp else side,
+            )) {
                 SettingsGroupColumn(spacing = 0.dp) {
                     Column(Modifier.fillMaxWidth().widgetCardSurface(card, page)) {
                         if (devices.size > 1) {
