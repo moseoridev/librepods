@@ -389,6 +389,7 @@ class AACPManager(private val device: AppleDevice) {
             }
 
             MessageOpcode.SMART_ROUTING_RESPONSE -> {
+                if (packet.size < 12) return
                 val packetString = packet.decodeToString()
                 val sender =
                     packet.sliceArray(6..11).reversedArray().joinToString(":") { "%02X".format(it) }
