@@ -144,7 +144,7 @@ fun SettingsNativeAlert(
                 minimumWidth = minWidth
                 minimumHeight = minHeight
                 background = InsetDrawable(
-                    if (actionRecoil) AlertActionRecoil(if (dark) 0x33FFFFFF else 0x1A000000, corner)
+                    if (actionRecoil) SettingsActionRecoilDrawable(if (dark) 0x33FFFFFF else 0x1A000000, corner)
                     else RippleDrawable(
                         ColorStateList.valueOf(if (dark) 0x33FFFFFF else 0x1A000000),
                         null,
@@ -261,7 +261,7 @@ private fun GradientDrawable.enableAlertSmoothCorners() {
     }
 }
 
-private class AlertActionRecoil(private val recoilColor: Int, radius: Float) : GradientDrawable() {
+internal class SettingsActionRecoilDrawable(private val recoilColor: Int, radius: Float) : GradientDrawable() {
     private val press = LinearInterpolator()
     private val release = PathInterpolator(.17f, .17f, .67f, 1f)
     private var target = 0f

@@ -100,11 +100,13 @@ import me.kavishdevar.librepods.ui.components.SettingsPressBackground
 import me.kavishdevar.librepods.ui.components.SettingsScaffold
 import me.kavishdevar.librepods.ui.components.rememberSettingsViewFling
 import me.kavishdevar.librepods.ui.components.settingsScrollbar
-import me.kavishdevar.librepods.ui.components.settingsViewScrollViewport
+import me.kavishdevar.librepods.ui.components.SettingsLandscapeToolbar
+import me.kavishdevar.librepods.ui.components.rememberSettingsSplitAppBar
 import me.kavishdevar.librepods.ui.components.SettingsLevelSeekBar
 import me.kavishdevar.librepods.ui.components.SettingsSwitch
 import me.kavishdevar.librepods.ui.components.SettingsViewSwitch
 import me.kavishdevar.librepods.ui.components.settingsExtraBottomFade
+import me.kavishdevar.librepods.ui.components.settingsSplitTopFade
 import me.kavishdevar.librepods.ui.theme.SettingsGroupShape
 import me.kavishdevar.librepods.ui.theme.SettingsStyle
 import kotlin.math.roundToInt
@@ -166,8 +168,13 @@ internal fun WidgetSettingsScreen(
     val spacer = if (portrait) (baseSpacing + bottomInset - toolbarPx).coerceAtLeast(0f)
     else 0f
     val landscapeToolbarHeight = if (configuration.screenHeightDp >= 442) 64.dp else 56.dp
-    val landscapeScrollOverhang = with(density) {
-        landscapeToolbarHeight - maxOf(16.dp, bottomInset.toDp())
+    val landscapePaneStart = if (configuration.smallestScreenWidthDp >= 600) 24.dp else 20.dp
+    val splitAppBar = if (portrait) null else with(density) {
+        rememberSettingsSplitAppBar(
+            height = landscapeToolbarHeight,
+            bottomMargin = maxOf(16.dp, bottomInset.toDp()),
+            previewMinimumTop = maxOf(20.dp, topInset.toDp()),
+        )
     }
     // The portrait NestedScrollView extends below the window by the app bar section.
     val scrollOverhang = if (portrait) with(density) { (topInset + toolbarPx).toDp() } else 0.dp
@@ -198,8 +205,7 @@ internal fun WidgetSettingsScreen(
             showBackButton = false,
             scrollState = scroll,
             scrollFling = rememberSettingsViewFling(),
-            scrollViewport = if (portrait) Modifier else Modifier.settingsViewScrollViewport(
-                0.dp, landscapeScrollOverhang.coerceAtLeast(0.dp)),
+            splitAppBar = splitAppBar,
             scrollBody = if (portrait) { content ->
                 SettingsPlatformScrollBody(viewScroll, page, side, scrollOverhang, content)
             } else null,
@@ -210,9 +216,11 @@ internal fun WidgetSettingsScreen(
             compactToolbarTopPadding = 0.dp,
             compactToolbarOffset = 0.dp,
             compactTitleContent = { modifier ->
-                SettingsPlatformLabel(stringResource(R.string.widget_settings_title),
-                    R.dimen.widget_settings_title_size, text, modifier.fillMaxHeight(),
-                    weight = 700, singleLine = true, heading = true)
+                if (portrait) {
+                    SettingsPlatformLabel(stringResource(R.string.widget_settings_title),
+                        R.dimen.widget_settings_title_size, text, modifier.fillMaxHeight(),
+                        weight = 700, singleLine = true, heading = true)
+                }
             },
             keepTitleWhenScrolled = true,
             fixedContentWidth = previewPaneWidth,
@@ -227,16 +235,25 @@ internal fun WidgetSettingsScreen(
             },
             viewportFade = {
                 if (portrait) Modifier.settingsScrollbar(viewScroll, sidePx, topInset + toolbarPx, useViewFadeClock = true)
-                else Modifier.settingsScrollbar(scroll, sidePx, useViewFadeClock = true)
-                    .settingsExtraBottomFade(page, scroll, overhang = false, horizontalInset = sidePx,
-                        useViewDrawPath = true)
+                else {
+                    val appBar = checkNotNull(splitAppBar)
+                    val visibleOverhang = with(density) {
+                        (appBar.bottom - maxOf(16.dp.roundToPx(), bottomInset))
+                            .coerceAtLeast(0).toDp()
+                    }
+                    // The scroll canvas starts after the pane margin. Its shader and scrollbar
+                    // use that local origin, just as the native NestedScrollView does.
+                    Modifier.padding(start = landscapePaneStart, end = side)
+                        // sec_widget_settings_right_layout_padding_end is -10dp.
+                        .settingsScrollbar(scroll, with(density) { -10.dp.roundToPx() },
+                            useViewFadeClock = true, onOpacityChange = appBar::onPaneOverlayChanged)
+                        .settingsExtraBottomFade(page, scroll, overhang = visibleOverhang > 0.dp,
+                            useViewDrawPath = true, bottomOverhang = visibleOverhang)
+                        .settingsSplitTopFade(page, scroll, appBar)
+                }
             },
         ) {
-            val landscapeStart = if (configuration.smallestScreenWidthDp >= 600) 24.dp else 20.dp
-            Column(Modifier.fillMaxWidth().padding(
-                start = if (portrait) 0.dp else landscapeStart,
-                end = if (portrait) 0.dp else side,
-            )) {
+            Column(Modifier.fillMaxWidth()) {
                 SettingsGroupColumn(spacing = 0.dp) {
                     Column(Modifier.fillMaxWidth().widgetCardSurface(card, page)) {
                         if (devices.size > 1) {
@@ -271,17 +288,33 @@ internal fun WidgetSettingsScreen(
             }
         }
         }
-        SettingsActionPill(
-            startLabel = stringResource(R.string.widget_cancel),
-            endLabel = stringResource(R.string.widget_save),
-            onStart = onCancel,
-            onEnd = onSave,
-            textColor = text,
-            recoil = true,
-            modifier = Modifier.align(SettingsActionPillBottomCenter)
-                .windowInsetsPadding(WindowInsets.navigationBars)
-                .padding(bottom = dimensionResource(R.dimen.widget_settings_floating_margin_bottom)),
-        )
+        if (splitAppBar == null) {
+            SettingsActionPill(
+                startLabel = stringResource(R.string.widget_cancel),
+                endLabel = stringResource(R.string.widget_save),
+                onStart = onCancel,
+                onEnd = onSave,
+                textColor = text,
+                recoil = true,
+                modifier = Modifier.align(SettingsActionPillBottomCenter)
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .padding(bottom = dimensionResource(R.dimen.widget_settings_floating_margin_bottom)),
+            )
+        } else {
+            SettingsLandscapeToolbar(
+                title = stringResource(R.string.widget_settings_title),
+                cancelLabel = stringResource(R.string.widget_cancel),
+                saveLabel = stringResource(R.string.widget_save),
+                onCancel = onCancel,
+                onSave = onSave,
+                appBar = splitAppBar,
+                scroll = scroll,
+                textColor = text,
+                dark = configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK ==
+                    android.content.res.Configuration.UI_MODE_NIGHT_YES,
+                height = landscapeToolbarHeight,
+            )
+        }
         menu?.let { request ->
             SettingsChoicePopup(
                 anchor = request.anchor,

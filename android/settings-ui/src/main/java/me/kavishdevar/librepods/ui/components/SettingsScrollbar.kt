@@ -36,9 +36,10 @@ fun Modifier.settingsScrollbar(
     horizontalInset: Int = 0,
     heightOverhang: Int = 0,
     useViewFadeClock: Boolean = false,
+    onOpacityChange: (() -> Unit)? = null,
 ): Modifier {
     return settingsScrollbar(scrollState, { scrollState.value }, { scrollState.maxValue }, horizontalInset,
-        heightOverhang, useViewFadeClock)
+        heightOverhang, useViewFadeClock, onOpacityChange)
 }
 
 @Composable
@@ -58,6 +59,7 @@ private fun Modifier.settingsScrollbar(
     horizontalInset: Int,
     heightOverhang: Int,
     useViewFadeClock: Boolean,
+    onOpacityChange: (() -> Unit)? = null,
 ): Modifier {
     val fill = if (settingsIsDarkTheme()) 0x3DFCFCFF else 0x3D010102
     var alpha by remember(scrollState) { mutableIntStateOf(0) }
@@ -113,6 +115,7 @@ private fun Modifier.settingsScrollbar(
         } else {
             size.width.roundToInt() - horizontalInset - rightInset - width
         }
+        var previousOpacity = 0
         val thumb = GradientDrawable().apply {
             setColor(fill)
             cornerRadius = 3.dp.toPx()
@@ -127,6 +130,10 @@ private fun Modifier.settingsScrollbar(
                     thumb.alpha
                 } else values[0].roundToInt()
             } else alpha
+            if (onOpacityChange != null && previousOpacity != opacity) {
+                previousOpacity = opacity
+                onOpacityChange()
+            }
             if (opacity > 0 && range in 1 until Int.MAX_VALUE && track > 0) {
                 // ScrollBarDrawable and ScrollBarUtils use the full View extent and range,
                 // with the track shortened by the framework's vertical scrollbar padding.

@@ -59,6 +59,40 @@ internal object SettingsWindowBlur {
         } ?: false
     }
 
+    /** Canvas blur used by the top action projection on One UI 8.5 and later. */
+    fun applyToolbarProjection(view: View, dark: Boolean): Boolean {
+        val effect = api ?: return false
+        val resolver = view.context.contentResolver
+        if (!toolbarTransitionFlag.toBoolean() ||
+            android.provider.Settings.System.getString(resolver, "current_sec_active_themepackage") != null ||
+            android.provider.Settings.System.getInt(resolver, "accessibility_reduce_transparency", 0) == 1
+        ) return false
+        return optional {
+            val samsungVersion = Build.VERSION::class.java.getField("SEM_PLATFORM_INT").getInt(null)
+            if (samsungVersion < 170500) return@optional false
+            val builder = effect.constructor.newInstance(2)
+            effect.method("hidden_setRadius", Int::class.javaPrimitiveType!!).invoke(builder, 240)
+            val curve = effect.method("setColorCurve", *Array(6) { Float::class.javaPrimitiveType!! })
+            if (dark) curve.invoke(builder, .4f, -15f, 0f, 235f, 31.2f, 112.8f)
+            else curve.invoke(builder, .4f, 20f, 15f, 235f, 173.1f, 249.6f)
+            val info = effect.build.invoke(builder) ?: return@optional false
+            effect.apply.invoke(view, info)
+            true
+        } ?: false
+    }
+
+    private val toolbarTransitionFlag by lazy {
+        if (api == null) null else optional {
+            Class.forName("com.samsung.sesl.feature.SemFloatingFeature")
+                .getDeclaredMethod("hidden_getString", String::class.java, String::class.java)
+                .apply { isAccessible = true }
+                .invoke(null, "SEC_FLOATING_FEATURE_GRAPHICS_SUPPORT_3D_SURFACE_TRANSITION_FLAG", null) as? String
+        }
+    }
+
+    val toolbarProjectionDuration: Long get() =
+        if ((toolbarTransitionFlag ?: "false") == "false") 80L else 150L
+
     fun clear(view: View) {
         val effect = api ?: return
         optional { effect.apply.invoke(view, null) }

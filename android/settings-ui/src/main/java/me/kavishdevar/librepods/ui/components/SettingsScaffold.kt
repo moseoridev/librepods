@@ -112,6 +112,7 @@ fun SettingsScaffold(
     scrollViewport: Modifier = Modifier,
     scrollOverscroll: OverscrollEffect? = null,
     scrollBody: (@Composable (content: @Composable () -> Unit) -> Unit)? = null,
+    splitAppBar: SettingsSplitAppBarState? = null,
     content: @Composable () -> Unit
 ) {
     // The bottom fading edge is the scaffold's own, not the caller's: the original enables it from
@@ -169,7 +170,9 @@ fun SettingsScaffold(
     // hl.e leaves the host box unpainted. Its opaque title background covers
     // the expanding page; any rounding remainder outside the translated
     // scaffold belongs to the owning window, not the fading-edge indicator.
-    Box(modifier.nestedScroll(header)) {
+    Box(modifier.nestedScroll(header).then(
+        if (splitAppBar == null) Modifier else Modifier.nestedScroll(splitAppBar)
+    )) {
         if (canExpand && !scrolled) {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, 1f)) {
@@ -301,6 +304,10 @@ fun SettingsScaffold(
                     end = padding.calculateEndPadding(layoutDirection),
                     bottom = 0.dp,
                 )
+                val splitPadding = PaddingValues(
+                    start = contentPadding.calculateStartPadding(layoutDirection),
+                    end = contentPadding.calculateEndPadding(layoutDirection),
+                )
                 val sourceScroll = scrollState
                 Box(Modifier.fillMaxSize()) {
                     if (background != null) {
@@ -332,14 +339,21 @@ fun SettingsScaffold(
                             if (sourceScroll == null) content()
                             else if (fixedContent != null && fixedContentWidth != null) {
                                 Row(Modifier.fillMaxSize()
-                                    .then(if (visible) Modifier.padding(contentPadding) else Modifier)) {
-                                    Box(Modifier.width(fixedContentWidth).fillMaxHeight(),
+                                    .then(if (visible) Modifier.padding(
+                                        if (splitAppBar == null) contentPadding else splitPadding
+                                    ) else Modifier)) {
+                                    Box(Modifier.width(fixedContentWidth).fillMaxHeight()
+                                        .then(if (splitAppBar == null) Modifier
+                                            else Modifier.settingsSplitPane(splitAppBar, preview = true)),
                                         contentAlignment = Alignment.Center) {
                                         fixedContent()
                                     }
                                     val fade = if (viewportFade != null)
                                         viewportFade(scrollHolder.canScrollForward) else Modifier
-                                    Box(Modifier.weight(1f).fillMaxHeight().then(fade)) {
+                                    Box(Modifier.weight(1f).fillMaxHeight()
+                                        .then(if (splitAppBar == null) Modifier
+                                            else Modifier.settingsSplitPane(splitAppBar, preview = false))
+                                        .then(fade)) {
                                         if (scrollBody != null) scrollBody(content)
                                         else Column(Modifier.fillMaxSize().then(scrollViewport).then(scrollModifier)) {
                                             content()

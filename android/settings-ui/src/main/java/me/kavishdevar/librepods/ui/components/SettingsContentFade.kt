@@ -366,6 +366,45 @@ fun Modifier.settingsExtraBottomFade(background: Color, scrollState: ScrollState
     }
 }
 
+/** The normal top edge of SESL's NestedScrollView, clamped by the floating toolbar. */
+@Composable
+fun Modifier.settingsSplitTopFade(
+    background: Color,
+    scroll: ScrollState,
+    appBar: SettingsSplitAppBarState,
+): Modifier {
+    val paint = remember(background) {
+        settingsBottomFadePaint(background.toArgb(), .04f, .38f, .54f, useViewDrawPath = true)
+    }
+    val shader = remember(paint) { checkNotNull(paint.shader) }
+    val matrix = remember { android.graphics.Matrix() }
+    return drawWithCache {
+        val maximum = minOf(48.dp.roundToPx(), size.height.toInt() / 2)
+        onDrawWithContent {
+            drawContent()
+            val scrollY = scroll.value
+            val top = appBar.bottom
+            val range = scroll.maxValue
+            val normal = if (range in 1 until maximum) {
+                (minOf(scrollY, maximum).toFloat() / range * maximum).roundToInt()
+            } else minOf(scrollY, maximum)
+            val forced = appBar.height - top
+            val band = maxOf(forced, normal - top).coerceIn(0, maximum)
+            if (band == 0) return@onDrawWithContent
+            matrix.setScale(1f, band.toFloat())
+            matrix.postTranslate(0f, scrollY.toFloat())
+            shader.setLocalMatrix(matrix)
+            drawIntoCanvas { canvas ->
+                val native = canvas.nativeCanvas
+                native.save()
+                native.translate(0f, -scrollY.toFloat())
+                native.drawRect(0f, scrollY.toFloat(), size.width, (scrollY + band).toFloat(), paint)
+                native.restore()
+            }
+        }
+    }
+}
+
 /**
  * Paint for SESL's extra NestedScrollView fading edge. Shader y runs from zero at the viewport
  * edge to one at the inner edge. The extra band offsets the curve input by [startAlpha].

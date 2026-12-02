@@ -5,10 +5,12 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
 import android.os.Handler
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -16,6 +18,7 @@ import me.kavishdevar.librepods.LibrePodsApplication
 import me.kavishdevar.librepods.core.bluetooth.MacAddress
 import me.kavishdevar.librepods.database.apple.AppleEntity
 import me.kavishdevar.librepods.database.widget.WidgetConfigEntity
+import me.kavishdevar.librepods.ui.components.setSettingsLandscapeContent
 import me.kavishdevar.librepods.ui.theme.SettingsTheme
 
 /**
@@ -53,7 +56,14 @@ class WidgetSettingsActivity : ComponentActivity() {
                 opacity = state.getInt("opacity"), shape = state.getInt("shape"))
         }
         enableEdgeToEdge()
-        setContent {
+        val configuration = resources.configuration
+        if (configuration.orientation == Configuration.ORIENTATION_LANDSCAPE &&
+            configuration.smallestScreenWidthDp < 420
+        ) {
+            // The full-window phone layout uses the Manager's BaseActivity status-bar policy.
+            window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+        }
+        val editor: @Composable () -> Unit = {
             SettingsTheme(darkTheme = dark) {
                 WidgetSettingsScreen(
                     widgetId = widgetId,
@@ -74,6 +84,11 @@ class WidgetSettingsActivity : ComponentActivity() {
                     },
                 )
             }
+        }
+        if (configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+            setSettingsLandscapeContent(editor)
+        } else {
+            setContent(content = editor)
         }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
