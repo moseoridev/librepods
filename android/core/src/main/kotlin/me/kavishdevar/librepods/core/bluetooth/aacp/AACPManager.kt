@@ -375,9 +375,8 @@ class AACPManager(private val device: AppleDevice) {
 
             MessageOpcode.CONNECTED_DEVICES -> {
                 try {
-                    val packet = ConnectedDevicesPacket.parse(packet)
-
                     device.updateState {
+                        val packet = ConnectedDevicesPacket.parse(packet, it.connectedDevices)
                         it.copy (
                             connectedDevices = packet.connectedDevices,
                             aacpPackets = it.aacpPackets.takeLast(63) + packet

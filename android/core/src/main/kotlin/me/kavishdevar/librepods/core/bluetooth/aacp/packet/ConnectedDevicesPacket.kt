@@ -22,6 +22,7 @@ data class ConnectedDevicesPacket(
     companion object {
         fun parse(
             packet: ByteArray,
+            previousDevices: List<ConnectedDevice> = emptyList(),
         ): ConnectedDevicesPacket {
             if (packet.size < 9) {
                 throw IllegalArgumentException("Data array too short to parse Connected Devices Response")
@@ -48,7 +49,7 @@ data class ConnectedDevicesPacket(
                 val info1 = payload[offset + 6]
                 val info2 = payload[offset + 7]
 
-                val existingDevice = devices.find { it.macAddress == macAddress }
+                val existingDevice = previousDevices.find { it.macAddress == macAddress }
                 devices.add(ConnectedDevice(macAddress, info1, info2, existingDevice?.type))
                 offset += 8
             }
