@@ -749,42 +749,7 @@ class AACPManager(private val device: AppleDevice) {
         }
         Log.d(TAG, "Sending Media Information packet to $targetMac")
 
-        val buffer = ByteBuffer.allocate(138)
-        buffer.put(
-            targetMac.value.split(":").map { it.toInt(16).toByte() }.toByteArray().reversedArray()
-        )
-        buffer.put(
-            byteArrayOf(
-                0x82.toByte(), // related to the length
-                0x00
-            )
-        )
-        buffer.put(byteArrayOf(0x01, 0xE5.toByte(), 0x4A)) // unknown, constant
-        buffer.put("PlayingApp".toByteArray())
-        buffer.put(byteArrayOf(0x56)) // 'V', seems like an identifier or a separator
-        buffer.put("com.google.ios.youtube".toByteArray()) // package name, hardcoding for now, aforementioned reason
-        buffer.put(byteArrayOf(0x52)) // 'R'
-        buffer.put("HostStreamingState".toByteArray())
-        buffer.put(byteArrayOf(0x42)) // 'B'
-        buffer.put((if (streamingState) "YES" else "NO").toByteArray()) // streaming state
-        buffer.put(0x49) // 'I'
-        buffer.put("btAddress".toByteArray()) // self MAC
-        buffer.put(0x51) // 'Q'
-        buffer.put(selfMacAddress.toByteArray()) // self MAC
-        buffer.put("btName".toByteArray()) // self name
-        buffer.put(0x47) // 'D'
-        buffer.put("Android".toByteArray()) // if set to iPad, shows "Moved to iPad", but most likely we're running on a phone. setting to anything else of the same length will show iPhone instead.
-        buffer.put(0x58) // 'X'
-        buffer.put("otherDevice".toByteArray())
-        buffer.put("AudioCategory".toByteArray())
-        buffer.put(byteArrayOf(0x31, 0x2D, 0x01))
-
-        val packet = AACPPacket.createUnknownPacket(
-            opcode = MessageOpcode.SMART_ROUTING,
-            payload = buffer.array()
-        )
-
-        return sendPacket(packet)
+        return sendPacket(mediaInformationPacket(selfMacAddress, targetMac.value, streamingState))
     }
 
     fun sendSmartRoutingShowUI(selfMacAddress: String): Boolean {
@@ -1185,4 +1150,42 @@ class AACPManager(private val device: AppleDevice) {
             }
         }
     }
+}
+
+internal fun mediaInformationPacket(selfMacAddress: String, targetMac: String, streamingState: Boolean): AACPPacket {
+    val streaming = (if (streamingState) "YES" else "NO").toByteArray()
+    val buffer = ByteBuffer.allocate(136 + streaming.size)
+    buffer.put(
+        targetMac.split(":").map { it.toInt(16).toByte() }.toByteArray().reversedArray()
+    )
+    buffer.put(
+        byteArrayOf(
+            (buffer.capacity() - 8).toByte(),
+            0x00
+        )
+    )
+    buffer.put(byteArrayOf(0x01, 0xE5.toByte(), 0x4A)) // unknown, constant
+    buffer.put("PlayingApp".toByteArray())
+    buffer.put(byteArrayOf(0x56)) // 'V', seems like an identifier or a separator
+    buffer.put("com.google.ios.youtube".toByteArray()) // package name, hardcoding for now, aforementioned reason
+    buffer.put(byteArrayOf(0x52)) // 'R'
+    buffer.put("HostStreamingState".toByteArray())
+    buffer.put((0x40 + streaming.size).toByte())
+    buffer.put(streaming)
+    buffer.put(0x49) // 'I'
+    buffer.put("btAddress".toByteArray()) // self MAC
+    buffer.put(0x51) // 'Q'
+    buffer.put(selfMacAddress.toByteArray()) // self MAC
+    buffer.put("btName".toByteArray()) // self name
+    buffer.put(0x47) // 'D'
+    buffer.put("Android".toByteArray()) // if set to iPad, shows "Moved to iPad", but most likely we're running on a phone. setting to anything else of the same length will show iPhone instead.
+    buffer.put(0x58) // 'X'
+    buffer.put("otherDevice".toByteArray())
+    buffer.put("AudioCategory".toByteArray())
+    buffer.put(byteArrayOf(0x31, 0x2D, 0x01))
+
+    return AACPPacket.createUnknownPacket(
+        opcode = MessageOpcode.SMART_ROUTING,
+        payload = buffer.array()
+    )
 }

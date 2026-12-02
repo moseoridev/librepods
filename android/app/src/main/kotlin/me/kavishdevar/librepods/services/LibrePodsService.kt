@@ -381,7 +381,7 @@ class LibrePodsService: Service() {
                 observingDisplay = true
             }
             MediaController.initialize(getSystemService(AudioManager::class.java),
-                getSharedPreferences("settings", MODE_PRIVATE), selfMacAddress()) { attemptConnect("media") }
+                getSharedPreferences("settings", MODE_PRIVATE)) { attemptConnect("media") }
             if (checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED &&
                 checkSelfPermission(Manifest.permission.ANSWER_PHONE_CALLS) == PackageManager.PERMISSION_GRANTED) {
                 getSystemService(TelephonyManager::class.java).registerTelephonyCallback(mainExecutor, telephonyCallback)

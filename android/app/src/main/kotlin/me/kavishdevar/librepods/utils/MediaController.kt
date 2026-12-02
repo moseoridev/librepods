@@ -65,12 +65,9 @@ object MediaController {
     private var lastPlayWithReplay: Boolean = false
     private var lastPlayTime: Long = 0L
 
-    private var localMac: String? = null
-
     private var musicPlayed: () -> Unit = {}
 
-    fun initialize(audioManager: AudioManager, sharedPreferences: SharedPreferences, localMac: String?, musicPlayed: () -> Unit) {
-        this.localMac = localMac
+    fun initialize(audioManager: AudioManager, sharedPreferences: SharedPreferences, musicPlayed: () -> Unit) {
         if (initialized) {
             return
         }
@@ -198,11 +195,6 @@ object MediaController {
             }
 
             if (configs != null && !iPausedTheMedia) {
-                if (localMac.isNullOrBlank()) return
-//                ServiceManager.getService()?.aacpManager?.sendMediaInformataion(
-//                    localMac,
-//                    isActive
-//                )
                 Log.d("MediaController", "User changed media state themselves; will wait for ear detection pause before auto-play")
                 handler.postDelayed({
                     userPlayedTheMedia = audioManager.isMusicActive
