@@ -6,6 +6,7 @@
 - `rewrite-port` is the integration base for new Paseo work. Integration happens directly on `rewrite-port`; the former `short-chipmunk` worktree and branch were removed after integration.
 - Source checkpoint before this documentation cleanup: `edca427cbbd81ee5548d35577359d08b354890d1`.
 - Upstream rewrite base: `2e244d3fc7a52aa8bf6177480f1efa4f0d3bc415` (`upstream/android/rewrite`, merged 2026-11-16; previous base `3d4d2703`). No upstream push, merge or PR was performed.
+- Upstream issues and open upstream PRs that apply here are ported individually, not merged. [Fork issue #5](https://github.com/moseoridev/librepods/issues/5) is the single record of each item's status (present, n/a, done with commit). Check it before working on any upstream report or PR, and update it when an item changes. Name upstream items as text, such as "upstream PR 931". Don't link or mention them, so nothing is notified upstream.
 - `main` / `origin/main` remain untouched at `35cf8dc18215993391d991ad5a5c3f03f98c22a7`. They contain custom work and are not merely a stale upstream mirror. This is a retained historical line, not the new integration base.
 - The superseded pre-rewrite `moody-penguin` line is preserved by annotated origin tag `archive/moody-penguin-20261113`, targeting `26e5601a2740d7cb51dcf1e3ef96969a882d7c61`. Recover files with `git show archive/moody-penguin-20261113:path`; the branch is retired.
 
