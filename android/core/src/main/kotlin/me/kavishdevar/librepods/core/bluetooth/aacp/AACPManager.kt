@@ -67,6 +67,7 @@ import me.kavishdevar.librepods.core.devices.BatterySource
 import me.kavishdevar.librepods.core.devices.BatteryStatus
 import me.kavishdevar.librepods.core.devices.DeviceComponent
 import me.kavishdevar.librepods.core.utils.HeadTracking
+import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.time.Clock
@@ -654,39 +655,7 @@ class AACPManager(private val device: AppleDevice) {
         Log.d(TAG, "SELFMAC: ${selfMacAddress}, TARGETMAC: $targetMacAddress")
         Log.d(TAG, "Sending Media Information packet to $targetMacAddress")
 
-        val buffer = ByteBuffer.allocate(116)
-
-        buffer.put(
-            targetMacAddress.split(":").map { it.toInt(16).toByte() }.toByteArray().reversedArray()
-        )
-        buffer.put(byteArrayOf(0x6C, 0x00))
-        buffer.put(byteArrayOf(0x01, 0xE5.toByte(), 0x4A))
-        buffer.put("playingApp".toByteArray())
-        buffer.put(0x42)
-        buffer.put("NA".toByteArray())
-        buffer.put(0x52)
-        buffer.put("hostStreamingState".toByteArray())
-        buffer.put(0x42)
-        buffer.put("NO".toByteArray())
-        buffer.put(0x49)
-        buffer.put("btAddress".toByteArray())
-        buffer.put(0x51)
-        buffer.put(selfMacAddress.toByteArray())
-        buffer.put(0x46)
-        buffer.put("btName".toByteArray())
-        buffer.put(0x47)
-        buffer.put("Android".toByteArray())
-        buffer.put(0x58)
-        buffer.put("otherDevice".toByteArray())
-        buffer.put("AudioCategory".toByteArray())
-        buffer.put(byteArrayOf(0x30, 0x64))
-
-        val packet = AACPPacket.createUnknownPacket(
-            opcode = MessageOpcode.SMART_ROUTING,
-            payload = buffer.array()
-        )
-
-        return sendPacket(packet)
+        return sendPacket(mediaInformationPacket(selfMacAddress, targetMacAddress, streamingState = false))
     }
 
     fun sendHijackRequest(selfMacAddress: String): Boolean {
@@ -1153,39 +1122,30 @@ class AACPManager(private val device: AppleDevice) {
 }
 
 internal fun mediaInformationPacket(selfMacAddress: String, targetMac: String, streamingState: Boolean): AACPPacket {
-    val streaming = (if (streamingState) "YES" else "NO").toByteArray()
-    val buffer = ByteBuffer.allocate(136 + streaming.size)
-    buffer.put(
-        targetMac.split(":").map { it.toInt(16).toByte() }.toByteArray().reversedArray()
-    )
-    buffer.put(
-        byteArrayOf(
-            (buffer.capacity() - 8).toByte(),
-            0x00
-        )
-    )
-    buffer.put(byteArrayOf(0x01, 0xE5.toByte(), 0x4A)) // unknown, constant
-    buffer.put("PlayingApp".toByteArray())
-    buffer.put(byteArrayOf(0x56)) // 'V', seems like an identifier or a separator
-    buffer.put("com.google.ios.youtube".toByteArray()) // package name, hardcoding for now, aforementioned reason
-    buffer.put(byteArrayOf(0x52)) // 'R'
-    buffer.put("HostStreamingState".toByteArray())
-    buffer.put((0x40 + streaming.size).toByte())
-    buffer.put(streaming)
-    buffer.put(0x49) // 'I'
-    buffer.put("btAddress".toByteArray()) // self MAC
-    buffer.put(0x51) // 'Q'
-    buffer.put(selfMacAddress.toByteArray()) // self MAC
-    buffer.put("btName".toByteArray()) // self name
-    buffer.put(0x47) // 'D'
-    buffer.put("Android".toByteArray()) // if set to iPad, shows "Moved to iPad", but most likely we're running on a phone. setting to anything else of the same length will show iPhone instead.
-    buffer.put(0x58) // 'X'
-    buffer.put("otherDevice".toByteArray())
-    buffer.put("AudioCategory".toByteArray())
-    buffer.put(byteArrayOf(0x31, 0x2D, 0x01))
+    val body = ByteArrayOutputStream().apply {
+        fun shortString(value: String) {
+            val bytes = value.toByteArray(Charsets.UTF_8)
+            require(bytes.size <= 32)
+            write(0x40 + bytes.size)
+            write(bytes)
+        }
 
+        write(0x01)
+        write(0xE5) // Five OPACK key/value pairs.
+        shortString("playingApp")
+        shortString(if (streamingState) "com.google.ios.youtube" else "NA")
+        shortString("hostStreamingState")
+        shortString(if (streamingState) "YES" else "NO")
+        shortString("btAddress")
+        shortString(selfMacAddress)
+        shortString("btName")
+        shortString("Android")
+        shortString("otherDeviceAudioCategory")
+        write(if (streamingState) byteArrayOf(0x31, 0x2D, 0x01) else byteArrayOf(0x30, 0x64))
+    }.toByteArray()
+    val address = targetMac.split(":").map { it.toInt(16).toByte() }.toByteArray().reversedArray()
     return AACPPacket.createUnknownPacket(
         opcode = MessageOpcode.SMART_ROUTING,
-        payload = buffer.array()
+        payload = address + byteArrayOf(body.size.toByte(), (body.size ushr 8).toByte()) + body
     )
 }

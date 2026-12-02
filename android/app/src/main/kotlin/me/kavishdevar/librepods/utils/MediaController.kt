@@ -96,7 +96,7 @@ object MediaController {
 
         sharedPreferences.registerOnSharedPreferenceChangeListener(preferenceChangeListener)
 
-        audioManager.registerAudioPlaybackCallback(cb, null)
+        audioManager.registerAudioPlaybackCallback(cb, handler)
     }
 
     @Synchronized
@@ -121,9 +121,15 @@ object MediaController {
         lastPlaybackCallbackAt = 0L
     }
 
-    val cb = object : AudioManager.AudioPlaybackCallback() {
+    private val reevaluatePlayback = Runnable {
+        if (initialized) cb.onPlaybackConfigChanged(audioManager.activePlaybackConfigurations)
+    }
+
+    val cb: AudioManager.AudioPlaybackCallback = object : AudioManager.AudioPlaybackCallback() {
         override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>?) {
             super.onPlaybackConfigChanged(configs)
+            if (!initialized) return
+            handler.removeCallbacks(reevaluatePlayback)
             val now = SystemClock.uptimeMillis()
             val isActive = audioManager.isMusicActive
             Log.d("MediaController", "Playback config changed, iPausedTheMedia: $iPausedTheMedia, isActive: $isActive, pausedForOtherDevice: $pausedForOtherDevice, lastKnownIsMusicActive: $lastKnownIsMusicActive")
@@ -139,6 +145,7 @@ object MediaController {
             if (now - lastPlaybackCallbackAt < PLAYBACK_DEBOUNCE_MS) {
                 Log.d("MediaController", "Ignoring playback callback due to debounce (${now - lastPlaybackCallbackAt}ms)")
                 lastPlaybackCallbackAt = now
+                handler.postDelayed(reevaluatePlayback, PLAYBACK_DEBOUNCE_MS)
                 return
             }
             lastPlaybackCallbackAt = now
