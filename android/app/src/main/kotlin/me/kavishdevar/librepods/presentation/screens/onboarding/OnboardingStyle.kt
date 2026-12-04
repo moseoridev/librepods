@@ -46,8 +46,7 @@ import me.kavishdevar.librepods.ui.components.SettingsListItem
 import me.kavishdevar.librepods.ui.components.SettingsListScope
 
 /**
- * Samsung first-run values shared by every onboarding page. Anchors are the reference captures
- * under evidence/onboarding-samsung-20261116 and their resources:
+ * Samsung first-run values shared by every onboarding page. Anchors are the reference captures:
  * - 24sp header title, left-aligned after a 60dp back slot: wm-10 `권한` bounds `[180,163][284,246]`
  *   (83px cap height) and Buds `개인정보 처리방침` `[180,165][651,256]`.
  * - 30sp welcome heading: GalaxyWearableTitleStyle (watchmanager 0x7f1201b5), drawn in the body.

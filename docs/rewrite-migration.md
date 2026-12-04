@@ -20,7 +20,7 @@ Current behavior and evidence belong in [settings](android-settings.md), [compon
 
 ## Local data and verification
 
-LibrePods data is under `/Users/moseoridev/programming/android/librepods`; see the [development guide](android-development.md#reverse-engineering-and-local-evidence) and local `evidence/README.md`. Current1724 inputs, final captures/summaries, source tools and required restore APKs are retained.1704-era capture matrices, intermediate/rejected binaries and raw dumps whose conclusions are recorded were retired; old migration integrity listings are no longer operational inputs. Shared ASC stays outside this tree and was not modified.
+LibrePods data is under `/Users/moseoridev/programming/android/librepods`; see the [development guide](android-development.md#reverse-engineering-and-local-evidence). 1704-era capture matrices, intermediate/rejected binaries and raw dumps whose conclusions are recorded were retired. Shared ASC stays outside this tree and was not modified.
 
 The last parity-run baseline readback is retained with the evidence:1080×2340/480 without overrides, font_scale1.0/global font_size2, night yes, gesture navigation, ko-KR/empty app locales, Bluetooth on and all four original APK hashes. This cleanup performed **no device access**. Device operations, installations and settings changes require an authorized task scope; KernelSU kernel/manager changes remain excluded.
 
