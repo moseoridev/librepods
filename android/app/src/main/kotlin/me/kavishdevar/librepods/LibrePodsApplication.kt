@@ -22,6 +22,7 @@ import me.kavishdevar.librepods.core.utils.GestureFeedback
 import me.kavishdevar.librepods.database.LibrePodsDatabase
 import me.kavishdevar.librepods.presentation.overlays.IslandWindow
 import me.kavishdevar.librepods.presentation.overlays.ProximityCardWindow
+import me.kavishdevar.librepods.presentation.widgets.WidgetPublisher
 import me.kavishdevar.librepods.repository.AppDataRepository
 import me.kavishdevar.librepods.repository.AppleRepository
 import me.kavishdevar.librepods.repository.HeartRateRepository
@@ -111,6 +112,11 @@ class LibrePodsApplication: Application(), XposedServiceHelper.OnServiceListener
 
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
 
+        // The host retains RemoteViews across process death. Refresh once from the
+        // new process so old live controls expire before a fresh session reports.
+        scope.launch(Dispatchers.Main) {
+            WidgetPublisher.update(this@LibrePodsApplication)
+        }
 
         super<Application>.onCreate()
 
