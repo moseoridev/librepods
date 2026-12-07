@@ -36,6 +36,7 @@ fun SettingsBatteryMeter(level: Int?, name: String, value: String, description: 
     trackColor: Color = MaterialTheme.colorScheme.sliderTrack,
     nameContent: (@Composable () -> Unit)? = null,
     allowLabelOverhang: Boolean = false,
+    referenceLabelSlotWidthPx: Int? = null,
     artwork: @Composable () -> Unit) {
     val density = LocalDensity.current
     val dark = settingsIsDarkTheme()
@@ -114,7 +115,7 @@ fun SettingsBatteryMeter(level: Int?, name: String, value: String, description: 
         } else {
             Modifier
         }
-        Row(labelModifier, verticalAlignment = Alignment.CenterVertically) {
+        val labelContent: @Composable RowScope.() -> Unit = {
             ProvideTextStyle(labelStyle.copy(fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface)) {
                 if (nameContent == null) Text(name) else nameContent()
@@ -122,6 +123,13 @@ fun SettingsBatteryMeter(level: Int?, name: String, value: String, description: 
             Spacer(Modifier.width(2.dp))
             Text(value, style = labelStyle,
                 color = MaterialTheme.colorScheme.onSurface)
+        }
+        if (referenceLabelSlotWidthPx == null) {
+            Row(labelModifier, verticalAlignment = Alignment.CenterVertically, content = labelContent)
+        } else {
+            SourceCenteredBatteryLabel(referenceLabelSlotWidthPx, minOf(maxWidth, 92.dp), 50.dp) {
+                Row(verticalAlignment = Alignment.CenterVertically, content = labelContent)
+            }
         }
         if (chargeLabel.isNotEmpty()) {
             Text(chargeLabel, style = labelStyle,

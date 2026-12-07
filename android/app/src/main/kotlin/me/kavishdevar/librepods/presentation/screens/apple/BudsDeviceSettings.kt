@@ -4,6 +4,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.BlendMode
+import android.graphics.BlendModeColorFilter
 import android.media.AudioManager
 import androidx.compose.foundation.Image
 import androidx.compose.runtime.saveable.listSaver
@@ -24,13 +26,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.focus.FocusRequester
@@ -61,6 +66,7 @@ import me.kavishdevar.librepods.presentation.navigation.popPageTransition
 import me.kavishdevar.librepods.presentation.utils.visibleBaseCapabilities
 import me.kavishdevar.librepods.presentation.viewmodel.AppleUiState
 import me.kavishdevar.librepods.presentation.viewmodel.AppleViewModel
+import me.kavishdevar.librepods.presentation.widgets.loadManagerWidgetDrawable
 import me.kavishdevar.librepods.ui.components.*
 import me.kavishdevar.librepods.ui.theme.SettingsStyle
 import me.kavishdevar.librepods.ui.theme.SettingsTheme
@@ -456,7 +462,7 @@ private fun DeviceBatteries(ui: AppleUiState) {
     val caseImage = spec.caseImageRes.takeUnless { BatteryComponent.HEADSET in primary }
     val icons = LocalIcons.current
     val iconMap = icons.IconMap
-    val meter: @Composable (BatteryComponent) -> Unit = { component ->
+    val meter: @Composable (BatteryComponent, Int?) -> Unit = { component, referenceSlot ->
         val battery = batteries[component]
         val level = battery?.level?.takeIf { it in 0..100 }
         val label = stringResource(when (component) {
@@ -467,6 +473,20 @@ private fun DeviceBatteries(ui: AppleUiState) {
         })
         val percentage = level?.let { "$it%" } ?: "—"
         val charging = battery?.status == BatteryStatus.CHARGING || battery?.status == BatteryStatus.OPTIMIZED_CHARGING
+        val context = LocalContext.current
+        val configuration = LocalConfiguration.current
+        val bolt = if (charging) {
+            remember(context, configuration) { loadManagerWidgetDrawable(context, "ic_charging_bolt") }
+        } else {
+            null
+        }
+        // Manager's percentage formatter includes a space after the 2 dp
+        // label gap. It affects the position of the entire centered row.
+        val meterValue = when {
+            bolt == null || level == null -> percentage
+            configuration.locales[0].language == "tr" -> " %$level"
+            else -> " $percentage"
+        }
         val deviceComponent = when (component) {
             BatteryComponent.LEFT -> DeviceComponent.LEFT
             BatteryComponent.RIGHT -> DeviceComponent.RIGHT
@@ -481,11 +501,20 @@ private fun DeviceBatteries(ui: AppleUiState) {
             BatteryComponent.HEADSET -> iconMap[spec.genericIconName] ?: icons.Headphones
         }
         val description = if (charging) "$label $percentage ${stringResource(R.string.charging_label)}" else "$label $percentage"
-        SettingsBatteryMeter(level, label, percentage, description, maxWidth = 92.dp,
+        SettingsBatteryMeter(level, label, meterValue, description, maxWidth = 92.dp,
             modifier = Modifier.testTag("battery-${component.name}"),
             allowLabelOverhang = charging,
+            referenceLabelSlotWidthPx = referenceSlot.takeIf { bolt != null },
             nameContent = {
-                if (charging) Icon(icons.Bolt, null, Modifier.size(12.dp))
+                if (charging) {
+                    if (bolt == null) {
+                        Icon(icons.Bolt, null, Modifier.size(12.dp))
+                    } else {
+                        val tint = MaterialTheme.colorScheme.onSurface.toArgb()
+                        SettingsDrawableImage(bolt, Modifier.size(11.dp, 18.dp),
+                            colorFilter = remember(tint) { BlendModeColorFilter(tint, BlendMode.SRC_IN) })
+                    }
+                }
                 Text(label)
             }, artwork = {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -515,10 +544,30 @@ private fun DeviceBatteries(ui: AppleUiState) {
                 }
             }
         }
-        SettingsBatteryRow(primaryMeters = primary.map { component -> @Composable { meter(component) } },
-            modifier = Modifier.padding(vertical = 14.dp),
-            secondaryMeter = if (caseImage != null) ({ meter(BatteryComponent.CASE) }) else null,
-            balanceGroups = true)
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val referenceSlots = if (caseImage != null && primary.size == 2) {
+                with(LocalDensity.current) {
+                    val row = minOf(maxWidth, 280.dp).roundToPx()
+                    val gap = 3.dp.roundToPx()
+                    val cap = 92.dp.roundToPx()
+                    // rl.r.e uses 2:1 group weights and gives the first
+                    // earbud the remainder after rounding equal weights.
+                    val caseGroup = (row / 3f).roundToInt()
+                    val buds = (row - caseGroup - gap).coerceAtLeast(0)
+                    val left = buds / 2
+                    Triple(minOf(left, cap), minOf(buds - left, cap),
+                        (caseGroup - gap).coerceIn(0, cap))
+                }
+            } else null
+            SettingsBatteryRow(
+                primaryMeters = primary.mapIndexed { index, component ->
+                    @Composable { meter(component, if (index == 0) referenceSlots?.first else referenceSlots?.second) }
+                },
+                modifier = Modifier.padding(vertical = 14.dp),
+                secondaryMeter = if (caseImage != null) ({ meter(BatteryComponent.CASE, referenceSlots?.third) }) else null,
+                balanceGroups = true,
+            )
+        }
     }
 }
 
