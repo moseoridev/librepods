@@ -86,6 +86,7 @@ fun StyledConfirmationDialog(
             dismissText = dismissText,
             onConfirm = onConfirm,
             onDismiss = onDismiss,
+            useSeslWindowAnimation = true,
         )
         return
     }

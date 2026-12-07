@@ -37,6 +37,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -188,11 +189,12 @@ internal fun BudsDeviceSettings(
 /** The native text-entry editor, layered over the unchanged Home page. */
 @Composable
 private fun NameEditorDialog(name: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
-    val draft = rememberTextFieldState(name)
+    val draft = rememberTextFieldState(name, initialSelection = TextRange(0, name.length))
     val focus = remember { FocusRequester() }
     SettingsDialog(visible = true, title = stringResource(R.string.name), onDismissRequest = onDismiss,
         modifier = Modifier.testTag("device-page-Name"),
         presentation = SettingsDialogPresentation.TextEntry,
+        useSeslWindowAnimation = true,
         actions = listOf(SettingsDialogAction(stringResource(R.string.cancel), onDismiss),
             SettingsDialogAction(stringResource(R.string.widget_save), { onSave(draft.text.toString().trim()) },
                 enabled = draft.text.isNotBlank()))) {

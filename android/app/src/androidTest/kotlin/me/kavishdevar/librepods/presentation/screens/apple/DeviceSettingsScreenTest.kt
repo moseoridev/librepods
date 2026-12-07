@@ -400,7 +400,12 @@ class DeviceSettingsScreenTest {
             }
             return keyboard
         }
-        onView(isAssignableFrom(EditText::class.java)).check { view, error -> host = view ?: throw error }
+        onView(isAssignableFrom(EditText::class.java)).check { view, error ->
+            val editor = view as? EditText ?: throw error
+            host = editor
+            assertEquals(0, editor.selectionStart)
+            assertEquals(fixture.ui.metadata.name.length, editor.selectionEnd)
+        }
             .perform(clickEditor(), replaceText("저장하지 않은 이름"))
         compose.waitUntil(5000) { refreshKeyboard() }
         pressBack()

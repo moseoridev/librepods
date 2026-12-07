@@ -32,7 +32,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -72,8 +71,6 @@ fun HearingAidScreen(
     val backdrop = rememberLayerBackdrop()
 
     val showDialog = remember { mutableStateOf(false) }
-    val initialLoad = remember { mutableStateOf(true) }
-
     val uiState by viewModel.uiState.collectAsState()
 
     val state = uiState.state
@@ -102,17 +99,6 @@ fun HearingAidScreen(
 //            val adjustMediaEnabled = remember { mutableStateOf(false) }
 //            val adjustPhoneEnabled = remember { mutableStateOf(false) }
 
-            LaunchedEffect(hearingAidEnabled.value) {
-                if (hearingAidEnabled.value && !initialLoad.value) {
-                    showDialog.value = true
-                } else if (!hearingAidEnabled.value && !initialLoad.value) {
-                    viewModel.setControlCommand(ControlCommandIdentifier.HEARING_AID, byteArrayOf(0x01, 0x02))
-                    viewModel.setControlCommand(ControlCommandIdentifier.HEARING_ASSIST_CONFIG, 0x02.toByte())
-                    hearingAidEnabled.value = false
-                }
-                initialLoad.value = false
-            }
-
 //            fun onAdjustPhoneChange(value: Boolean) {
 //                // TODO
 //            }
@@ -124,8 +110,16 @@ fun HearingAidScreen(
             StyledList (title = stringResource(R.string.hearing_aid)) {
                 styledToggle(
                     label = stringResource(R.string.hearing_aid),
-                    checked = hearingAidEnabled.value,
-                    onCheckedChange = { hearingAidEnabled.value = it },
+                    checked = hearingAidEnabled.value || showDialog.value,
+                    onCheckedChange = { checked ->
+                        if (checked) {
+                            showDialog.value = true
+                        } else if (hearingAidEnabled.value) {
+                            viewModel.setControlCommand(ControlCommandIdentifier.HEARING_AID, byteArrayOf(0x01, 0x02))
+                            viewModel.setControlCommand(ControlCommandIdentifier.HEARING_ASSIST_CONFIG, 0x02.toByte())
+                            hearingAidEnabled.value = false
+                        }
+                    },
                 )
                 styledListItem(
                     contentText = stringResource(R.string.adjustments),
@@ -221,10 +215,7 @@ fun HearingAidScreen(
                 }
             }
         },
-        onDismiss = {
-            hearingAidEnabled.value = false
-            showDialog.value = false
-        },
+        onDismiss = { showDialog.value = false },
          backdrop = backdrop
     )
 }

@@ -1,5 +1,7 @@
 package me.kavishdevar.librepods.ui.components
 
+import me.kavishdevar.librepods.ui.R
+
 import me.kavishdevar.librepods.ui.theme.settingsIsDarkTheme
 import android.content.res.Configuration
 import android.view.Gravity
@@ -76,6 +78,7 @@ fun SettingsDialog(
     actionHorizontalPadding: Dp = 16.dp,
     presentation: SettingsDialogPresentation = SettingsDialogPresentation.Confirmation,
     message: String? = null,
+    useSeslWindowAnimation: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     if (!visible) return
@@ -163,6 +166,9 @@ fun SettingsDialog(
             SideEffect {
                 val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
                 window.setGravity(Gravity.BOTTOM)
+                if (useSeslWindowAnimation && window.attributes.windowAnimations != R.style.SettingsNativeAlertAnimation) {
+                    window.setWindowAnimations(R.style.SettingsNativeAlertAnimation)
+                }
                 if (alert) {
                     // The Manager's sesl alert dims the dark host at 0.65 and the light host at
                     // 0.18; the shared Material prompt keeps its 0.6 overlay.
@@ -324,8 +330,12 @@ private object PlatformTextCenter : Alignment {
 
 @Composable
 fun SettingsConfirmationDialog(visible: Boolean, title: String, message: String,
-    confirmText: String, dismissText: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    confirmText: String, dismissText: String, onConfirm: () -> Unit, onDismiss: () -> Unit,
+    useSeslWindowAnimation: Boolean = false,
+) {
     SettingsDialog(visible, title, onDismiss, actions = listOf(
         SettingsDialogAction(dismissText, onDismiss), SettingsDialogAction(confirmText, onConfirm),
-    )) { Text(message, style = LocalTextStyle.current.copy(lineHeight = androidx.compose.ui.unit.TextUnit.Unspecified)) }
+    ), useSeslWindowAnimation = useSeslWindowAnimation) {
+        Text(message, style = LocalTextStyle.current.copy(lineHeight = androidx.compose.ui.unit.TextUnit.Unspecified))
+    }
 }
