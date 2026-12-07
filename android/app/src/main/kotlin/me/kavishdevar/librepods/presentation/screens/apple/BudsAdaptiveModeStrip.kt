@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -80,6 +81,8 @@ internal fun BudsAdaptiveModeStrip(
         spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = .001f),
         label = "Adaptive slot width",
     )
+    val hasAdaptiveDisclosure by remember { derivedStateOf { expansion.value > 0f } }
+    val animateDisclosureColor = expanded || hasAdaptiveDisclosure
     val track = if (darkTheme) Color(0xFF3E3E3E) else Color(0xFFEDEDED)
     val accent = MaterialTheme.colorScheme.primary
     val selectedIndex = modes.indexOf(selected)
@@ -131,9 +134,15 @@ internal fun BudsAdaptiveModeStrip(
                     for (mode in modes) {
                         val label = modeLabel(mode)
                         val active = mode == selected
-                        val discColor by animateColorAsState(
-                            if (active) MaterialTheme.colorScheme.primary else track, label = label
+                        val targetColor = if (active) accent else track
+                        val disclosureColor by animateColorAsState(
+                            targetColor,
+                            animationSpec = if (animateDisclosureColor) spring() else snap(),
+                            label = label,
                         )
+                        // The fixed Manager strip switches the confirmed selection as the
+                        // streak starts. The Adaptive disclosure keeps its own color motion.
+                        val discColor = if (animateDisclosureColor) disclosureColor else targetColor
                         val input = when {
                             mode == 4 && expanded -> Modifier
                             mode == 1 && (expanded || !offHasSpace) -> Modifier.clearAndSetSemantics {}
