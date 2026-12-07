@@ -61,6 +61,7 @@ import me.kavishdevar.librepods.core.bluetooth.aacp.types.RTBuddyDescriptor
 import me.kavishdevar.librepods.core.bluetooth.aacp.types.SensorDataWxBuddyPayload
 import me.kavishdevar.librepods.core.data.apple.BuddyState
 import me.kavishdevar.librepods.core.data.heartrate.HeartRateSample
+import me.kavishdevar.librepods.core.data.heartrate.parseHeartRateBpm
 import me.kavishdevar.librepods.core.devices.AppleDevice
 import me.kavishdevar.librepods.core.devices.BatterySource
 import me.kavishdevar.librepods.core.devices.BatteryStatus
@@ -1061,48 +1062,14 @@ class AACPManager(private val device: AppleDevice) {
                 SensorServiceType.HEARTRATE,
                 SensorServiceType.HEARTRATEv2 -> {
                     val payload = data.command.payload.toByteArray()
-                    val timestamp = Clock.System.now()
-                    if (payload.size == 18) {
-                        if (payload[17].toInt() != 0) {
-                            Log.i(
-                                TAG,
-                                "Skipping payload: ${payload.toHexString()}"
-                            )
-                            return
-                        }
-
-                        val heartRate = payload[1].toInt() and 0xFF
-
-                        if (device.state.value.hrmState != BuddyState.ACTIVE) {
-                            device.updateState {
-                                it.copy(
-                                    hrmState = BuddyState.ACTIVE
-                                )
-                            }
-                        }
-
-                        Log.i(
-                            TAG,
-                            "hr: $heartRate bpm"
-                        )
-
-                        val heartRateSample = HeartRateSample(
-                            bpm = heartRate,
-                            timestamp = timestamp
-                        )
-
-                        device.updateState {
-                            it.copy(
-                                currentHeartRate = heartRateSample
-                            )
-                        }
-
-                    } else {
-                        Log.w(
-                            TAG,
-                            "Unexpected payload size for HEARTRATEv2: ${payload.size}, payload: ${payload.toHexString()}"
-                        )
+                    val heartRate = parseHeartRateBpm(payload)
+                    if (heartRate == null) {
+                        Log.d(TAG, "Ignoring invalid heart rate report: ${payload.toHexString()}")
+                        return
                     }
+                    val sample = HeartRateSample(bpm = heartRate, timestamp = Clock.System.now())
+                    device.updateState { it.copy(hrmState = BuddyState.ACTIVE, currentHeartRate = sample) }
+                    Log.i(TAG, "hr: $heartRate bpm")
                 }
 
                 else -> {
