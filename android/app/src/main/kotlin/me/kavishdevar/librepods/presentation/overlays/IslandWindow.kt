@@ -47,6 +47,7 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import me.kavishdevar.librepods.data.app.Design
 import me.kavishdevar.librepods.database.app.AppSettingsEntity
 import me.kavishdevar.librepods.presentation.design.LibrePodsTheme
+import me.kavishdevar.librepods.data.app.DesignSystem
 import me.kavishdevar.librepods.data.app.NightTheme
 import me.kavishdevar.librepods.services.LibrePodsAccessibilityService
 import kotlin.math.roundToInt
@@ -139,6 +140,10 @@ class IslandWindow(
         this.appSettings = appSettings
         this.currentAppSettings = appSettings
 
+        if (appSettings.designSystem == DesignSystem.Samsung) {
+            forceClose()
+            return
+        }
         updateWindowParams(islandState)
     }
 
@@ -190,7 +195,8 @@ class IslandWindow(
             return
         }
 
-        if (!context.getSystemService(android.os.PowerManager::class.java).isInteractive ||
+        if (appSettings.designSystem == DesignSystem.Samsung ||
+            !context.getSystemService(android.os.PowerManager::class.java).isInteractive ||
             context.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked ||
             (!usingAccessibilityService && !android.provider.Settings.canDrawOverlays(context))) return
 

@@ -72,8 +72,8 @@ import me.kavishdevar.librepods.core.devices.DeviceComponentState
 import me.kavishdevar.librepods.core.devices.format
 import me.kavishdevar.librepods.core.devices.hasSameState
 import me.kavishdevar.librepods.core.utils.redactMac
+import me.kavishdevar.librepods.data.app.DesignSystem
 import me.kavishdevar.librepods.data.app.LibrePodsIntents
-import me.kavishdevar.librepods.database.app.AppSettingsEntity
 import me.kavishdevar.librepods.presentation.activities.MainActivity
 import me.kavishdevar.librepods.presentation.overlays.IslandType
 import me.kavishdevar.librepods.presentation.overlays.IslandWindow
@@ -659,12 +659,13 @@ class LibrePodsService: Service() {
     }
 
     fun observeAppSettings(): Job {
-        var oldAppSettings: AppSettingsEntity = appDataRepository.settings.value
-
         return serviceCoroutineScope.launch {
             appDataRepository.settings.collect { settings ->
                 islandWindow.updateSettings(settings)
-                oldAppSettings = settings
+                if (settings.designSystem == DesignSystem.Samsung) {
+                    clearPendingIsland()
+                    islandOwner = null
+                }
             }
         }
     }
@@ -1064,6 +1065,9 @@ class LibrePodsService: Service() {
         reversed: Boolean = false,
         otherDeviceName: String? = null
     ) {
+        // Easy Setup announces connections through showConnectionPopup. Ear
+        // insertion, audio handoff and nearby requests have no banner equivalent.
+        if (appDataRepository.settings.value.designSystem == DesignSystem.Samsung) return
         val apple = device as? AppleDevice ?: return
         val owner = OverlayOwner(apple, apple.connectionNumber.value)
         if (destroying || !current(owner)) return
@@ -1086,11 +1090,6 @@ class LibrePodsService: Service() {
         }
         clearPendingIsland()
         if (islandWindow.isVisible) return
-        if (type != IslandType.CONNECTED && proximityCardWindow.isSamsungBannerVisible) {
-            // An audio handoff can arrive while the connection banner still occupies the top.
-            proximityCardWindow.forceClose()
-            bottomOwner = null
-        }
         Log.d(TAG, "Showing island window")
 
         val state = device.state.value
@@ -1257,7 +1256,10 @@ class LibrePodsService: Service() {
             Log.i(TAG, "User put in at least one component, showing island.")
         }
 
-        if (new == EarPresence.NONE && device is AppleDevice) closeOwnedPopups(device)
+        if (new == EarPresence.NONE && device is AppleDevice &&
+            appDataRepository.settings.value.designSystem != DesignSystem.Samsung) {
+            closeOwnedPopups(device)
+        }
 
         var justEnabledA2dp = false
 

@@ -93,12 +93,14 @@ fun OverlaySettingsScreen(
         ) {
             Spacer(modifier = Modifier.height(topPadding))
 
-            StyledToggle(
-                label = stringResource(R.string.island_popup),
-                description = stringResource(R.string.island_popup_description),
-                checked = islandEnabled,
-                onCheckedChange = onIslandEnabledChanged
-            )
+            if (!samsung) {
+                StyledToggle(
+                    label = stringResource(R.string.island_popup),
+                    description = stringResource(R.string.island_popup_description),
+                    checked = islandEnabled,
+                    onCheckedChange = onIslandEnabledChanged
+                )
+            }
 
             StyledToggle(
                 label = stringResource(if (samsung) R.string.connection_banner else R.string.proximity_card),

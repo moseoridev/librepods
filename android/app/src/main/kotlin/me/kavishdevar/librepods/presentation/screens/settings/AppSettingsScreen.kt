@@ -159,10 +159,12 @@ fun AppSettingsScreen(
             if (state.state.hasConnectedToAACP) {
                 Spacer(modifier = Modifier.height(16.dp))
 
-                StyledListItem(
-                    contentText = stringResource(R.string.island_settings),
-                    onClick = navigateToIslandSettingsScreen
-                )
+                if (!samsung) {
+                    StyledListItem(
+                        contentText = stringResource(R.string.island_settings),
+                        onClick = navigateToIslandSettingsScreen
+                    )
+                }
 
                 if (navigateToOverlays != null) {
                     Spacer(modifier = Modifier.height(16.dp))
