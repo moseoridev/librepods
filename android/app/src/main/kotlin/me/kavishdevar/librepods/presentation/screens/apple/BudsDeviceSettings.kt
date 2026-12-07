@@ -483,6 +483,7 @@ private fun DeviceBatteries(ui: AppleUiState) {
         val description = if (charging) "$label $percentage ${stringResource(R.string.charging_label)}" else "$label $percentage"
         SettingsBatteryMeter(level, label, percentage, description, maxWidth = 92.dp,
             modifier = Modifier.testTag("battery-${component.name}"),
+            allowLabelOverhang = charging,
             nameContent = {
                 if (charging) Icon(icons.Bolt, null, Modifier.size(12.dp))
                 Text(label)

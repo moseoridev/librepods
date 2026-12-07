@@ -35,6 +35,7 @@ fun SettingsBatteryMeter(level: Int?, name: String, value: String, description: 
     modifier: Modifier = Modifier,
     trackColor: Color = MaterialTheme.colorScheme.sliderTrack,
     nameContent: (@Composable () -> Unit)? = null,
+    allowLabelOverhang: Boolean = false,
     artwork: @Composable () -> Unit) {
     val density = LocalDensity.current
     val dark = settingsIsDarkTheme()
@@ -106,7 +107,14 @@ fun SettingsBatteryMeter(level: Int?, name: String, value: String, description: 
         }
         // Current rl.r.d separates the 37dp ring slot and label by 3dp.
         Spacer(Modifier.height(3.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // A charging label can use the source's 92dp column cap even when
+        // the caller's weighted meter is narrower. Keep the arc centered.
+        val labelModifier = if (allowLabelOverhang) {
+            Modifier.wrapContentWidth(unbounded = true).widthIn(max = minOf(maxWidth, 92.dp))
+        } else {
+            Modifier
+        }
+        Row(labelModifier, verticalAlignment = Alignment.CenterVertically) {
             ProvideTextStyle(labelStyle.copy(fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface)) {
                 if (nameContent == null) Text(name) else nameContent()
