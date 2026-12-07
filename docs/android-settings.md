@@ -28,6 +28,8 @@ Reference: **Manager9.0.10.1724**, SHA-256 `e00e1304f2d3b518b754d33d50c12b5b5f14
 
 Samsung Head Gestures and App Settings opt into the shared portrait header. Manager starts collapsed and allows a downward drag at the top. The expanded header travels 198dp and settles to the nearer endpoint with the 500ms source tween. App Settings gives the scaffold its scroll state so the header, content fades, and floating Back follow the same scroll owner. At 480dpi in dark and light, the product Back center and first-card edge track the retained Manager header at 0, 445 and 594px of travel. Head Back crops match exactly at those poses. The App Settings test uses the shared Manager header geometry and retains its own Back artwork and content. [Header and regression captures](/Users/moseoridev/programming/android/librepods/evidence/samsung-motion-package-1-20261202/README.md)
 
+The motion inventory records the delivered scope and remaining comparisons across navigation, controls, listening modes, dialogs, overlay windows, onboarding and specialist pages. [Motion inventory and delivery status](/Users/moseoridev/programming/android/librepods/evidence/samsung-motion-inventory-20261202/README.md#delivery-status)
+
 The backdrop is a500×500 native PNG, not a gradient or Lottie. The maintainer authorized these two rasters. Their identity is established by direct APK/product asset hashes. Other product artwork and static mode glyphs remain adaptations. No vendor tutorial/preview or unsupported Apple service is added.
 
 ## Rendering cost and cold transitions
@@ -298,7 +300,7 @@ Onboarding always uses the Samsung presentation. The button-driven sequence uses
 | Permissions | Wearable `wm-10` and upstream LibrePods onboarding | Required and optional Samsung cards. Each row pairs a permission icon and purpose with an Allow chip or a granted check. Grant all runs the outstanding requests in order. Done becomes the primary action once Bluetooth has been granted. |
 | Compatibility notice | Wearable toolbar shape | The shared header frames the notice. The bypass control remains available in the FOSS build. |
 
-The toolbar title starts at 60dp. Welcome and permissions use Wearable's monochrome pill colors, and privacy consent uses the Buds blue `#387AFF`. The page-by-page comparison records which other choices are adapted for LibrePods. .
+The toolbar title starts at 60dp. Welcome and permissions use Wearable's monochrome pill colors, and privacy consent uses the Buds blue `#387AFF`. Welcome, consent and permissions use shared settings controls. The 260 ms slide belongs to the app's single-activity sequence. Manager opens privacy and permission details on separate routes. LibrePods keeps its consent action pinned while the policy body scrolls. Exact first-run motion remains open across the different hosts, including the Wearable welcome pager and Android permission prompts. [Onboarding and specialist motion references](/Users/moseoridev/programming/android/librepods/evidence/samsung-motion-package-6-20261207/README.md)
 
 The earlier carousel removal was measured on the S25 at 1080x2340/480, dark and light, against the retained upstream APK: cold launch 442/444 → 405/400 ms; privacy→permissions p90 63.3/84.7 → 9.4/9.1 ms and `>33 ms` frames 4 → 2; welcome→privacy p90 34.8/40.1 → 16.6/17.9 ms; Vulkan pipeline creations per transition 23–41 → 1–6; privacy scroll never exceeds 9 ms. p50 rises by 0.7–2.9 ms because the switch now runs its full animated duration instead of stalling. These timings predate the current slide. .
 

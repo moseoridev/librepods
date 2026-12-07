@@ -626,16 +626,22 @@ private fun QuaternionVisualizer() {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "Recenter",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.primaryContainer)
-                            .clickable { if (!isIdentity) HeadTracking.recenter() }
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
+                    if (design.system == DesignSystem.Samsung) {
+                        StyledButton(onClick = HeadTracking::recenter, enabled = !isIdentity) {
+                            Text("Recenter")
+                        }
+                    } else {
+                        Text(
+                            text = "Recenter",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.primaryContainer)
+                                .clickable { if (!isIdentity) HeadTracking.recenter() }
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
                 }
             }
         }
