@@ -136,7 +136,7 @@ No performance code, profile or build configuration change is retained. No rende
 - Baseline: **iPhone 17, iOS 27.0**, confirmed by the maintainer.
 - Visible device: **AirPods 5 (Wireless Charging)**, model **A3440**; earbuds and case firmware **9A350**.
 - English text, light appearance. Received 2026-09-21 as `Photos-1-001.zip`: 20 PNGs, including four stitched Picsew captures.
-- Original archive, extracted images, SHA-256 manifest and searchable OCR are preserved at [the reference directory](/Users/moseoridev/programming/android/librepods/designReference/ios-airpods/2026-09-21/README.md). Storage/tool details belong in the [development guide](android-development.md#reverse-engineering-and-local-evidence).
+- Original archive, extracted images, SHA-256 manifest and searchable OCR are preserved at [the reference directory](/Users/moseoridev/programming/android/librepods/designReference/ios-airpods/2026-09-21-airpods5-en-settings-catalog/README.md). Storage/tool details belong in the [development guide](android-development.md#reverse-engineering-and-local-evidence).
 
 Read this catalog first for navigation, choices and observed states. Open the named original for visual details or ambiguous wording. The images are authoritative for what they show; the catalog is a visually checked transcription of structure, with explanatory text summarized. Raw OCR is only a search aid. If they disagree, correct the catalog from the image. User-confirmed device context supersedes guesses based on appearance.
 
