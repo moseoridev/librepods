@@ -73,6 +73,7 @@ class ProximityCardWindow(
     private var autoCloseRunnable: Runnable? = null
 
     private var currentAppSettings by mutableStateOf(appSettings)
+    private var bannerBlurInsetsApplied by mutableStateOf(false)
 
     private var name by mutableStateOf("AirPods Pro2")
     private var batteries by mutableStateOf(emptySet<Battery>())
@@ -233,7 +234,7 @@ class ProximityCardWindow(
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
                 (if (samsung) 0 else WindowManager.LayoutParams.FLAG_SPLIT_TOUCH),
-            PixelFormat.TRANSPARENT
+            if (samsung) PixelFormat.TRANSLUCENT else PixelFormat.TRANSPARENT
         ).apply {
             setFitInsetsTypes(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())
             setFitInsetsIgnoringVisibility(true)
@@ -243,6 +244,7 @@ class ProximityCardWindow(
                 else -> Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
             }
             if (samsung) windowAnimations = SettingsUiR.style.SettingsNativeAlertAnimation
+            bannerBlurInsetsApplied = samsung && SamsungBannerBlurInsets.apply(this, density)
 
             x = 0
             y = when {
@@ -291,6 +293,7 @@ class ProximityCardWindow(
                             name = name,
                             batteries = batteries,
                             darkTheme = darkTheme,
+                            blurInsetsApplied = bannerBlurInsetsApplied,
                         )
                     } else {
                         ProximityCardContent(

@@ -2,6 +2,8 @@ package me.kavishdevar.librepods.presentation.overlays
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.geometry.CornerRadius
@@ -10,13 +12,13 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -30,10 +32,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 import me.kavishdevar.librepods.R
 import me.kavishdevar.librepods.core.devices.Battery
 import me.kavishdevar.librepods.core.devices.BatteryComponent
 import me.kavishdevar.librepods.core.devices.BatteryStatus
+import me.kavishdevar.librepods.ui.components.SettingsAlertBlurBackdrop
 
 /** Samsung Easy Setup `battery_small_popup` replica: device name over a connected-state battery line. */
 @Composable
@@ -41,6 +45,7 @@ internal fun SamsungConnectionBanner(
     name: String,
     batteries: Set<Battery>,
     darkTheme: Boolean,
+    blurInsetsApplied: Boolean,
 ) {
     val levels = remember(batteries) {
         batteries.filter { it.level in 0..100 && it.status != BatteryStatus.DISCONNECTED }
@@ -81,14 +86,25 @@ internal fun SamsungConnectionBanner(
         baseStyle.copy(fontSize = 11.dp.toSp(), fontWeight = FontWeight(400), color = batteryColor)
     }
 
-    Surface(
+    // Flat fallback from the stock Easy Setup backing measured over solid black.
+    val fallback = if (darkTheme) Color(0xFF3A3A3A) else Color(0xFFCCCCCD)
+    val corner = 26.dp
+    Box(
         // Layout: 268dp max width, 22dp start/end and 12dp top padding. The visible
         // backing measured 187px (62.33dp) tall on the S25, taller than the 58dp layout.
         modifier = Modifier.widthIn(max = 268.dp).height(BannerHeight),
-        shape = RoundedCornerShape(26.dp),
-        // Flat fallback from the stock Easy Setup backing measured over solid black.
-        color = if (darkTheme) Color(0xFF3A3A3A) else Color(0xFFCCCCCD),
     ) {
+        if (blurInsetsApplied) {
+            AndroidView(
+                modifier = Modifier.matchParentSize(),
+                factory = ::SettingsAlertBlurBackdrop,
+                update = {
+                    it.configure(darkTheme, with(density) { corner.roundToPx().toFloat() }, fallback.toArgb())
+                },
+            )
+        } else {
+            Box(Modifier.matchParentSize().background(fallback, RoundedCornerShape(corner)))
+        }
         Column(Modifier.padding(start = 22.dp, end = 22.dp, top = 12.dp)) {
             Text(
                 text = name,

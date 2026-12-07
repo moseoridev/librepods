@@ -25,6 +25,17 @@ internal object SettingsWindowBlur {
         else optional { Api() }
     }
 
+    val isAlertAvailable: Boolean
+        get() = Build.VERSION.SDK_INT >= 36 && api != null
+
+    val hasPlatformBlurSupport: Boolean by lazy {
+        optional {
+            val systemProperties = Class.forName("android.os.SystemProperties")
+            systemProperties.getMethod("getBoolean", String::class.java, Boolean::class.javaPrimitiveType)
+                .invoke(null, "ro.surface_flinger.supports_background_blur", false) as Boolean
+        } ?: false
+    }
+
     // kw.t.a / wm.k1.r: native mode 0, dark/light curve 130/115 and 26dp corners.
     fun apply(view: View, dark: Boolean, cornerPx: Float, radiusPixels: Int? = null): Boolean {
         val effect = api ?: return false

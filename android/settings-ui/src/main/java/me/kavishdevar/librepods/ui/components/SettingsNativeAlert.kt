@@ -254,7 +254,7 @@ private fun loadAlertMiddlePanel(context: Context): GradientDrawable {
     return drawable
 }
 
-private fun GradientDrawable.enableAlertSmoothCorners() {
+internal fun GradientDrawable.enableAlertSmoothCorners() {
     runCatching {
         GradientDrawable::class.java.getDeclaredMethod("setSmoothCorner", Boolean::class.javaPrimitiveType!!)
             .apply { isAccessible = true }.invoke(this, true)
