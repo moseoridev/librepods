@@ -32,6 +32,8 @@ cd android
 
 The worker and heap limits reduce pressure on the maintainer's laptop; adjust them to the machine when appropriate. The APK is written to `android/app/build/outputs/apk/foss/debug/app-foss-debug.apk`, relative to the repository root. Local debug builds do not need release signing credentials. Building does not install the APK on a device.
 
+On the maintainer's Mac, `android/scripts/assemble-release.sh` builds the signed FOSS release APK, `android/app/build/outputs/apk/foss/release/app-foss-release.apk`. The PKCS12 keystore lives outside the repository at `~/.config/librepods-release/release.p12` (directory 700, file 600), alias `librepods-release`, RSA 4096, valid until 2054. Its password is stored only in the login Keychain as the generic password `librepods-release-signing` / `store-password`. The script reads it with `security` and passes the signing values to one `--no-daemon` Gradle build as environment variables, so they are never written to `local.properties` or kept by a daemon. The certificate SHA-256 is `1561e1004805767c2b5ecc0aaf861086e6ab36c774d22f33d4b13a76b6b41e00`. Back up the keystore and its password together: release installs signed with it can only be updated by APKs signed with the same key. The build also accepts the `RELEASE_*` values from `local.properties`.
+
 The maintainer's default local validation scope is **FOSS only**. Run Play build, compile, or test tasks only when the user explicitly requests them. Use explicit FOSS task names instead of all-flavor aggregate tasks such as `assemble` or `test`.
 
 Choose the validation scope as follows:

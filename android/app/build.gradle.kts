@@ -22,12 +22,17 @@ val props = Properties().apply {
     }
 }
 
+// Signing values come from local.properties or, so secrets need not be written to disk,
+// from the environment of the build process.
+fun signingProp(name: String): String? =
+    props[name]?.toString()?.takeIf { it.isNotBlank() } ?: System.getenv(name)?.takeIf { it.isNotBlank() }
+
 val releaseSigningAvailable = listOf(
     "RELEASE_STORE_FILE",
     "RELEASE_STORE_PASSWORD",
     "RELEASE_KEY_ALIAS",
     "RELEASE_KEY_PASSWORD"
-).all { props[it]?.toString()?.isNotBlank() == true }
+).all { signingProp(it) != null }
 
 room3 {
     schemaDirectory("$projectDir/schemas")
@@ -66,10 +71,10 @@ android {
     signingConfigs {
         if (releaseSigningAvailable) {
             create("release") {
-                storeFile = file(props["RELEASE_STORE_FILE"] as String)
-                storePassword = props["RELEASE_STORE_PASSWORD"] as String
-                keyAlias = props["RELEASE_KEY_ALIAS"] as String
-                keyPassword = props["RELEASE_KEY_PASSWORD"] as String
+                storeFile = file(signingProp("RELEASE_STORE_FILE")!!)
+                storePassword = signingProp("RELEASE_STORE_PASSWORD")
+                keyAlias = signingProp("RELEASE_KEY_ALIAS")
+                keyPassword = signingProp("RELEASE_KEY_PASSWORD")
             }
         }
     }

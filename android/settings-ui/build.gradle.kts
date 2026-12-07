@@ -28,6 +28,7 @@ dependencies {
     api(libs.androidx.ui)
     api(libs.androidx.material3)
     api(libs.androidx.compose.foundation.layout)
+    implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material.icons.core)
     implementation(libs.androidx.constraintlayout.compose)
     implementation(libs.androidx.ui.tooling.preview)
