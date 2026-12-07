@@ -2,6 +2,7 @@ package me.kavishdevar.librepods.presentation.navigation
 
 import android.content.res.Resources
 import android.view.View
+import android.view.animation.PathInterpolator
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.CubicBezierEasing
@@ -23,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEvent
 import androidx.navigationevent.NavigationEventDispatcher
@@ -33,6 +35,12 @@ internal const val PAGE_TRANSITION_DURATION_MS = 450
 private const val POP_PAGE_TRANSITION_DURATION_MS = 400
 private val PagePushEasing = CubicBezierEasing(.22f, .5f, 0f, 1f)
 private val PagePopEasing = CubicBezierEasing(.22f, .25f, 0f, 1f)
+private val SamsungPagePushEasing by lazy {
+    Easing(PathInterpolator(.22f, .5f, 0f, 1f)::getInterpolation)
+}
+private val SamsungPagePopEasing by lazy {
+    Easing(PathInterpolator(.22f, .25f, 0f, 1f)::getInterpolation)
+}
 
 /** TransitionAnimation.updateToCustomAnimIfNeeded: Samsung activity parallax is 120dp. */
 @Composable
@@ -60,26 +68,42 @@ private const val PAGE_DIM_DURATION_MS = 150
 private const val DIMMED_PAGE_ALPHA = .82f
 
 /** Samsung samsung_activity_open_enter/exit: 450ms, full entry / 120dp background. */
-internal fun <S> AnimatedContentTransitionScope<S>.forwardPageTransition(parallaxPx: Int): ContentTransform =
-    slideIntoContainer(
+internal fun <S> AnimatedContentTransitionScope<S>.forwardPageTransition(
+    parallaxPx: Int,
+    samsung: Boolean = false,
+): ContentTransform {
+    // Window animations sample a PathInterpolator, whose path approximation differs from
+    // solving the cubic directly at the same play time.
+    val slide = tween<IntOffset>(
+        PAGE_TRANSITION_DURATION_MS, easing = if (samsung) SamsungPagePushEasing else PagePushEasing,
+    )
+    return slideIntoContainer(
         pageDirection(forward = true),
-        tween(PAGE_TRANSITION_DURATION_MS, easing = PagePushEasing)
+        slide,
     ) togetherWith (slideOutOfContainer(
         pageDirection(forward = true),
-        tween(PAGE_TRANSITION_DURATION_MS, easing = PagePushEasing),
+        slide,
         targetOffset = { full -> if (full < 0) -parallaxPx else parallaxPx }
     ) + fadeOut(tween(PAGE_DIM_DURATION_MS, easing = LinearEasing), targetAlpha = DIMMED_PAGE_ALPHA))
+}
 
 /** Samsung samsung_activity_close_enter/exit: 400ms, 120dp return / full exit. */
-internal fun <S> AnimatedContentTransitionScope<S>.popPageTransition(parallaxPx: Int): ContentTransform =
-    (slideIntoContainer(
+internal fun <S> AnimatedContentTransitionScope<S>.popPageTransition(
+    parallaxPx: Int,
+    samsung: Boolean = false,
+): ContentTransform {
+    val slide = tween<IntOffset>(
+        POP_PAGE_TRANSITION_DURATION_MS, easing = if (samsung) SamsungPagePopEasing else PagePopEasing,
+    )
+    return (slideIntoContainer(
         pageDirection(forward = false),
-        tween(POP_PAGE_TRANSITION_DURATION_MS, easing = PagePopEasing),
+        slide,
         initialOffset = { full -> if (full < 0) -parallaxPx else parallaxPx }
     ) + fadeIn(tween(PAGE_DIM_DURATION_MS, easing = LinearEasing), initialAlpha = DIMMED_PAGE_ALPHA)) togetherWith slideOutOfContainer(
         pageDirection(forward = false),
-        tween(POP_PAGE_TRANSITION_DURATION_MS, easing = PagePopEasing)
+        slide,
     )
+}
 
 private const val SAMSUNG_BACK_HALF = .5f
 private const val SAMSUNG_BACK_PARALLAX_FRACTION = .33f

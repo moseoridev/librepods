@@ -92,8 +92,8 @@ fun AppNavGraph(
                 )
             }
         },
-        transitionSpec = { forwardPageTransition(pageParallaxPx) },
-        popTransitionSpec = { popPageTransition(pageParallaxPx) },
+        transitionSpec = { forwardPageTransition(pageParallaxPx, samsung = samsung) },
+        popTransitionSpec = { popPageTransition(pageParallaxPx, samsung = samsung) },
         predictivePopTransitionSpec = { swipeEdge ->
             if (samsung) samsungPredictivePopPageTransition(backDispatcher, backStack)
             else predictivePopPageTransition(swipeEdge, predictiveShiftPx)

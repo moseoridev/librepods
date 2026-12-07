@@ -171,8 +171,8 @@ internal fun BudsDeviceSettings(
                         navigateToHeadTracking, darkTheme, onRename = { renaming = true })
                 }
             },
-            transitionSpec = { forwardPageTransition(pageParallaxPx) },
-            popTransitionSpec = { popPageTransition(pageParallaxPx) },
+            transitionSpec = { forwardPageTransition(pageParallaxPx, samsung = true) },
+            popTransitionSpec = { popPageTransition(pageParallaxPx, samsung = true) },
             predictivePopTransitionSpec = { samsungPredictivePopPageTransition(backDispatcher, pages) },
         )
         if (renaming && pages.lastOrNull() == DevicePage.Home) {
