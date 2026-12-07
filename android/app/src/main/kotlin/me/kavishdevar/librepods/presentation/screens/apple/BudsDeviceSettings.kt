@@ -466,7 +466,7 @@ private fun DeviceBatteries(ui: AppleUiState) {
     val iconMap = icons.IconMap
     val meter: @Composable (BatteryComponent, Int?) -> Unit = { component, referenceSlot ->
         val battery = batteries[component]
-        val level = battery?.level?.takeIf { it in 0..100 }
+        val level = battery?.knownLevel
         val label = stringResource(when (component) {
             BatteryComponent.LEFT -> R.string.left
             BatteryComponent.RIGHT -> R.string.right
@@ -474,7 +474,9 @@ private fun DeviceBatteries(ui: AppleUiState) {
             BatteryComponent.HEADSET -> R.string.airpods_label
         })
         val percentage = level?.let { "$it%" } ?: "—"
-        val charging = battery?.status == BatteryStatus.CHARGING || battery?.status == BatteryStatus.OPTIMIZED_CHARGING
+        val status = battery?.status
+        val charging = level != null &&
+            (status == BatteryStatus.CHARGING || status == BatteryStatus.OPTIMIZED_CHARGING)
         val context = LocalContext.current
         val configuration = LocalConfiguration.current
         val bolt = if (charging) {

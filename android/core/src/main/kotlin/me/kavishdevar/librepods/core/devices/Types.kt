@@ -66,6 +66,10 @@ data class Battery(
     val source: BatterySource,
     val timestamp: Long,
 ): Parcelable {
+    /** Unavailable reports may carry zero or a cached level. Neither is a current reading. */
+    val knownLevel: Int?
+        get() = level.takeIf { it in 0..100 && status != BatteryStatus.UNKNOWN && status != BatteryStatus.DISCONNECTED }
+
     override fun toString(): String {
         return "$component: $status at $level% from $source ($timestamp)"
     }
