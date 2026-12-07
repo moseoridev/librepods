@@ -1,10 +1,5 @@
 package me.kavishdevar.librepods.presentation.overlays
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.height
@@ -24,7 +19,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,17 +41,7 @@ internal fun SamsungConnectionBanner(
     name: String,
     batteries: Set<Battery>,
     darkTheme: Boolean,
-    cardState: ProximityCardState,
-    onClosed: () -> Unit,
 ) {
-    val visible = cardState == ProximityCardState.VISIBLE
-    val transition = remember { MutableTransitionState(false).apply { targetState = visible } }
-
-    LaunchedEffect(visible) { transition.targetState = visible }
-    LaunchedEffect(transition.isIdle, transition.currentState) {
-        if (transition.isIdle && !transition.currentState) onClosed()
-    }
-
     val levels = remember(batteries) {
         batteries.filter { it.level in 0..100 && it.status != BatteryStatus.DISCONNECTED }
             .associate { it.component to it.level }
@@ -97,36 +81,34 @@ internal fun SamsungConnectionBanner(
         baseStyle.copy(fontSize = 11.dp.toSp(), fontWeight = FontWeight(400), color = batteryColor)
     }
 
-    AnimatedVisibility(transition, enter = fadeIn(tween(180)), exit = fadeOut(tween(160))) {
-        Surface(
-            // Layout: 268dp max width, 22dp start/end and 12dp top padding. The visible
-            // backing measured 187px (62.33dp) tall on the S25, taller than the 58dp layout.
-            modifier = Modifier.widthIn(max = 268.dp).height(BannerHeight),
-            shape = RoundedCornerShape(26.dp),
-            // Easy Setup blurs `?android:colorBackground` behind the popup. App overlays
-            // cannot blur, so this is the rendered dark backing measured on the S25 capture.
-            // Light is unmeasured.
-            color = if (darkTheme) Color(0xFF3A3A3A) else Color(0xFFF2F2F4),
-        ) {
-            Column(Modifier.padding(start = 22.dp, end = 22.dp, top = 12.dp)) {
-                Text(
-                    text = name,
-                    style = titleStyle,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = 224.dp).padding(bottom = 2.dp),
-                )
-                if (batteryText.isNotEmpty()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        ConnectedIndicator(Modifier.size(14.dp))
-                        Text(
-                            text = batteryText,
-                            style = batteryStyle,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.widthIn(max = 203.dp).padding(start = 6.dp),
-                        )
-                    }
+    Surface(
+        // Layout: 268dp max width, 22dp start/end and 12dp top padding. The visible
+        // backing measured 187px (62.33dp) tall on the S25, taller than the 58dp layout.
+        modifier = Modifier.widthIn(max = 268.dp).height(BannerHeight),
+        shape = RoundedCornerShape(26.dp),
+        // Easy Setup blurs `?android:colorBackground` behind the popup. App overlays
+        // cannot blur, so this is the rendered dark backing measured on the S25 capture.
+        // Light is unmeasured.
+        color = if (darkTheme) Color(0xFF3A3A3A) else Color(0xFFF2F2F4),
+    ) {
+        Column(Modifier.padding(start = 22.dp, end = 22.dp, top = 12.dp)) {
+            Text(
+                text = name,
+                style = titleStyle,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = 224.dp).padding(bottom = 2.dp),
+            )
+            if (batteryText.isNotEmpty()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    ConnectedIndicator(Modifier.size(14.dp))
+                    Text(
+                        text = batteryText,
+                        style = batteryStyle,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.widthIn(max = 203.dp).padding(start = 6.dp),
+                    )
                 }
             }
         }

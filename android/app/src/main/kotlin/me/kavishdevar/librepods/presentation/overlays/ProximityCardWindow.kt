@@ -27,6 +27,7 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import me.kavishdevar.librepods.R
+import me.kavishdevar.librepods.ui.R as SettingsUiR
 import me.kavishdevar.librepods.core.devices.AirPodsModel
 import me.kavishdevar.librepods.core.devices.AirPodsSpec
 import me.kavishdevar.librepods.core.devices.AirPodsSpecs
@@ -241,6 +242,7 @@ class ProximityCardWindow(
                 isTabletDevice -> Gravity.CENTER
                 else -> Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
             }
+            if (samsung) windowAnimations = SettingsUiR.style.SettingsNativeAlertAnimation
 
             x = 0
             y = when {
@@ -289,8 +291,6 @@ class ProximityCardWindow(
                             name = name,
                             batteries = batteries,
                             darkTheme = darkTheme,
-                            cardState = cardState,
-                            onClosed = onClosed,
                         )
                     } else {
                         ProximityCardContent(
@@ -319,7 +319,12 @@ class ProximityCardWindow(
 
         autoCloseRunnable?.let(autoCloseHandler::removeCallbacks)
         autoCloseRunnable = null
-        cardState = ProximityCardState.CLOSED
+        if (isSamsungBannerVisible) {
+            // Easy Setup's dismiss removes the window and lets WindowManager animate its leash.
+            cleanupAndRemoveView()
+        } else {
+            cardState = ProximityCardState.CLOSED
+        }
     }
 
     /** Immediate teardown for screen-off/disconnect; animated close is only for ordinary dismissal. */
