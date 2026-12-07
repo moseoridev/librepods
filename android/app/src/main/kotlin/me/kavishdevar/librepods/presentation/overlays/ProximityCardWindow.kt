@@ -232,7 +232,7 @@ class ProximityCardWindow(
             windowType,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
-                (if (samsung) WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE else WindowManager.LayoutParams.FLAG_SPLIT_TOUCH),
+                (if (samsung) 0 else WindowManager.LayoutParams.FLAG_SPLIT_TOUCH),
             PixelFormat.TRANSPARENT
         ).apply {
             setFitInsetsTypes(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())
