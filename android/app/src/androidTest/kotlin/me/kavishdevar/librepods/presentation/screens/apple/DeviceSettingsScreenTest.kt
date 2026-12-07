@@ -250,7 +250,7 @@ class DeviceSettingsScreenTest {
         compose.runOnIdle { assertEquals(listOf("DYNAMIC_END_OF_CHARGE: 2"), fixture.events.toList()) }
     }
 
-    @Test fun batteryHomeRowTracksWhetherTheDestinationHasControls() {
+    @Test fun batteryHomeRowOpensBeforeChargeLimitSupportIsReported() {
         val fixture = SettingsFixture()
         var supportsChargeLimit by mutableStateOf(false)
         compose.setContent {
@@ -260,9 +260,10 @@ class DeviceSettingsScreenTest {
                 fixture, mediaVolume = { FixtureMediaVolume() })
         }
         val battery = compose.onNodeWithText(text(R.string.battery))
-        battery.assertDoesNotExist()
-        compose.runOnIdle { supportsChargeLimit = true }
         battery.performScrollTo().performClick()
+        compose.onNodeWithText(text(R.string.airpods_battery_lifespan)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.optimized_charging)).assertDoesNotExist()
+        compose.runOnIdle { supportsChargeLimit = true }
         compose.onNodeWithText(text(R.string.optimized_charging)).assertIsDisplayed()
     }
 
