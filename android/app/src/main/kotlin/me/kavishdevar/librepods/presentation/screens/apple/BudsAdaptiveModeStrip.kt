@@ -239,7 +239,13 @@ private fun AdaptiveNoiseSlider(
         CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
             Slider(
                 state = thumb,
-                onValueChange = { if (expanded && enabled) onStrengthChange(it.roundToInt()) },
+                onValueChange = { position ->
+                    if (expanded && enabled) {
+                        // Keep the detent small enough to leave the rest of the continuous drag intact.
+                        val next = if (position in 48f..52f) 50 else position.roundToInt()
+                        if (next != strength) onStrengthChange(next)
+                    }
+                },
                 enabled = expanded && enabled,
                 modifier = Modifier.matchParentSize().then(
                     if (expanded) Modifier.semantics { contentDescription = label }
