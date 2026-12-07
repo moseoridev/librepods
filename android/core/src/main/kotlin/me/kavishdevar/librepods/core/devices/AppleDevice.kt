@@ -29,7 +29,7 @@ import me.kavishdevar.librepods.core.bluetooth.att.ATTHandle
 import me.kavishdevar.librepods.core.bluetooth.att.ATTManager
 import me.kavishdevar.librepods.core.data.StemAction
 import me.kavishdevar.librepods.core.data.apple.BuddyState
-import me.kavishdevar.librepods.core.data.audio.MicrophoneFrame
+import me.kavishdevar.librepods.core.data.audio.MicrophoneFrameStream
 import me.kavishdevar.librepods.core.data.audio.MicrophoneState
 import me.kavishdevar.librepods.core.data.recording.Recording
 import me.kavishdevar.librepods.core.data.recording.RecordingState
@@ -64,10 +64,8 @@ class AppleDevice(
     private val _events = MutableSharedFlow<AppleEvent>()
     val events = _events.asSharedFlow()
 
-    private val _microphoneFrames = MutableSharedFlow<MicrophoneFrame>(
-        extraBufferCapacity = 64
-    )
-    val microphoneFrames = _microphoneFrames.asSharedFlow()
+    internal val microphoneStream = MicrophoneFrameStream()
+    val microphoneFrames = microphoneStream.frames
 
     private val _connectionNumber = MutableStateFlow(0)
     override val connectionNumber = _connectionNumber.asStateFlow()
@@ -138,10 +136,6 @@ class AppleDevice(
 
     internal suspend fun emitEvent(event: AppleEvent) {
         _events.emit(event)
-    }
-
-    internal suspend fun emitMicrophoneFrame(frame: MicrophoneFrame) {
-        _microphoneFrames.emit(frame)
     }
 
     private val recovery = ConnectionRecovery()

@@ -60,7 +60,6 @@ import me.kavishdevar.librepods.core.bluetooth.aacp.types.MessageOpcode
 import me.kavishdevar.librepods.core.bluetooth.aacp.types.RTBuddyDescriptor
 import me.kavishdevar.librepods.core.bluetooth.aacp.types.SensorDataWxBuddyPayload
 import me.kavishdevar.librepods.core.data.apple.BuddyState
-import me.kavishdevar.librepods.core.data.audio.MicrophoneFrame
 import me.kavishdevar.librepods.core.data.heartrate.HeartRateSample
 import me.kavishdevar.librepods.core.devices.AppleDevice
 import me.kavishdevar.librepods.core.devices.BatterySource
@@ -527,14 +526,11 @@ class AACPManager(private val device: AppleDevice) {
             }
 
             MessageOpcode.MICROPHONE_STREAM -> {
+                if (sessions.current == null) return
                 try {
-                    MicrophoneFrame.parsePacket(packet).forEach{ frame ->
-                        sessionScope?.launch {
-                            device.emitMicrophoneFrame(frame)
-                        }
-                    }
+                    device.microphoneStream.deliverPacket(packet)
                 } catch (e: Exception) {
-                    Log.e(TAG, "Failed to parse microphoneState packet", e)
+                    Log.e(TAG, "Failed to parse microphone stream packet", e)
                 }
             }
 
