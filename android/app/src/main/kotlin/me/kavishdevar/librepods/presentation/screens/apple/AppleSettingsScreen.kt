@@ -464,10 +464,9 @@ fun AppleSettingsScreen(
 
                 val selectedModeText =
                     when (state.controlStates[id]?.getOrNull(0) ?: 0x00.toByte()) {
-                        0x00.toByte() -> stringResource(R.string.microphone_automatic)
                         0x01.toByte() -> stringResource(R.string.microphone_always_right)
                         0x02.toByte() -> stringResource(R.string.microphone_always_left)
-                        else -> stringResource(R.string.microphone_automatic)
+                        else -> stringResource(R.string.microphone_automatic_summary)
                     }
 
                 StyledListItem(
@@ -537,7 +536,7 @@ fun AppleSettingsScreen(
             item(key = "spacer_about") { Spacer(modifier = Modifier.height(32.dp)) }
             item(key = "about") {
                 AboutCard(
-                    modelName = metadata.modelName,
+                    modelName = localizedAirPodsModelName(metadata),
                     actualModel = metadata.modelNumber,
                     serialNumbers = listOf(metadata.serialNumber, metadata.leftSerialNumber, metadata.rightSerialNumber),
                     version = metadata.version3,

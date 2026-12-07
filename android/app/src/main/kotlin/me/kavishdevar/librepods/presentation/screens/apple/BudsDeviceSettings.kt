@@ -424,7 +424,7 @@ private fun DeviceHome(ui: AppleUiState, go: (DevicePage) -> Unit, onRename: () 
             else ui.state.currentHeartRate?.let { "${it.bpm} bpm" })
     }
     SettingsList(title = stringResource(R.string.about)) {
-        SettingsListItem(name = stringResource(R.string.model_name), description = ui.metadata.modelName)
+        SettingsListItem(name = stringResource(R.string.model_name), description = localizedAirPodsModelName(ui.metadata))
         SettingsListItem(name = stringResource(R.string.model_number), description = ui.metadata.modelNumber)
         SerialNumberRow(ui.metadata)
         SettingsListItem(name = stringResource(R.string.version), description = firmwareDisplayVersion(ui.metadata.version3), onClick = { go(DevicePage.Version) })
@@ -599,14 +599,14 @@ private fun AudioPage(ui: AppleUiState, vm: DeviceSettingsActions, go: (DevicePa
             onCheckedChange = { enabled -> vm.updateSettings { it.copy(disconnectWhenNotWearing = enabled) } })
         SettingsListItem(name = stringResource(R.string.automatic_connection), onClick = { go(DevicePage.Routing) },
             descriptionIsState = true,
-            description = stringResource(if (ui.value(Command.SMART_ROUTING_MODE) == 1) R.string.on else R.string.off))
+            description = stringResource(if (ui.value(Command.SMART_ROUTING_MODE) == 1) R.string.automatic_connection_on else R.string.off))
     }
     SettingsList { SettingsListItem(name = stringResource(R.string.microphone_mode), onClick = { go(DevicePage.Microphone) },
         descriptionIsState = true,
         description = stringResource(when (ui.value(Command.MIC_MODE)) {
             2 -> R.string.microphone_always_left
             1 -> R.string.microphone_always_right
-            else -> R.string.microphone_automatic
+            else -> R.string.microphone_automatic_summary
         })) }
     if (ui.has(BaseCapability.SLEEP_DETECTION)) CommandToggle(ui, vm, Command.SLEEP_DETECTION_CONFIG, R.string.sleep_detection)
 }
@@ -614,7 +614,7 @@ private fun AudioPage(ui: AppleUiState, vm: DeviceSettingsActions, go: (DevicePa
 /** "Connect to This iPhone" holds the automatic-connection rules, including their extras. */
 @Composable
 private fun RoutingPage(ui: AppleUiState, vm: DeviceSettingsActions) {
-    CommandChoices(ui, vm, Command.SMART_ROUTING_MODE, listOf(1 to R.string.on, 2 to R.string.off), fallback = 2)
+    CommandChoices(ui, vm, Command.SMART_ROUTING_MODE, listOf(1 to R.string.automatic_connection_on, 2 to R.string.off), fallback = 2)
     val settings = ui.settings
     SettingsToggle(label = stringResource(R.string.always_connect_when_disconnected),
         description = stringResource(R.string.always_connect_when_disconnected_description),
@@ -721,7 +721,7 @@ private fun CallPage(ui: AppleUiState, vm: DeviceSettingsActions, mute: Boolean)
 
 @Composable
 private fun HeadPage(ui: AppleUiState, vm: DeviceSettingsActions, navigateToHeadTracking: (() -> Unit)?) {
-    SettingsToggle(label = stringResource(if (ui.settings.headGesturesEnabled) R.string.settings_in_use else R.string.settings_not_in_use),
+    SettingsToggle(label = stringResource(if (ui.settings.headGesturesEnabled) R.string.head_gestures_on_label else R.string.head_gestures_off_label),
         checked = ui.settings.headGesturesEnabled, header = true,
         onCheckedChange = vm::setHeadGesturesEnabled)
     SettingsList(description = stringResource(R.string.head_gestures_details)) {
@@ -742,7 +742,7 @@ private fun AccessibilityPage(ui: AppleUiState, vm: DeviceSettingsActions, custo
     CommandChoices(ui, vm, Command.CLICK_HOLD_INTERVAL,
         listOf(0 to R.string.default_option, 1 to R.string.shorter_label, 2 to R.string.shortest_label), R.string.press_and_hold_duration, R.string.press_and_hold_duration_description)
     if (ui.has(BaseCapability.LISTENING_MODE)) Column(Modifier.ownLeadingSpace()) {
-        SettingsSectionLabel(stringResource(R.string.listening_mode))
+        SettingsSectionLabel(stringResource(R.string.accessibility_noise_control))
         CommandToggle(ui, vm, Command.ONE_BUD_ANC_MODE, R.string.noise_cancellation_single_airpod, R.string.noise_cancellation_single_airpod_description)
     }
     // iOS keeps transparency tuning under Accessibility -> Audio & Visual -> Headphone
@@ -899,7 +899,7 @@ private fun EqualizerPage(ui: AppleUiState, vm: DeviceSettingsActions) {
             valueLabel = { it.toString() })
     }
     SettingsButton(onClick = { levels = listOf(50, 50, 50); pending = levels }, enabled = eq.isEnabled() && connected, style = SettingsButtonStyle.Tonal) {
-        Text(stringResource(R.string.reset))
+        Text(stringResource(R.string.equalizer_reset))
     }
 }
 

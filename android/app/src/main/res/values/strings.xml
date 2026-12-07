@@ -14,6 +14,7 @@
     <string name="test">Test</string>
     <string name="name">Name</string>
     <string name="listening_mode">Listening Mode</string>
+    <item type="string" name="accessibility_noise_control">@string/listening_mode</item>
     <string name="off">Off</string>
     <string name="transparency">Transparency</string>
     <string name="adaptive">Adaptive</string>
@@ -49,7 +50,9 @@
     <string name="head_tracking">Head Tracking</string>
     <string name="head_gestures_details">Nod to answer calls, and shake your head to decline.</string>
     <string name="settings_in_use">On</string>
+    <item type="string" name="head_gestures_on_label">@string/settings_in_use</item>
     <string name="settings_not_in_use">Off</string>
+    <item type="string" name="head_gestures_off_label">@string/settings_not_in_use</item>
     <string name="volume_swipe">Volume Swipe</string>
     <string name="airpods_equalizer_description">Use Recommended for the default sound profile, or choose Custom to adjust the low, mid and high frequencies.</string>
     <string name="airpods_battery_lifespan">Rechargeable batteries age with use. Your AirPods batteries may eventually need servicing or recycling.</string>
@@ -97,6 +100,7 @@
     <string name="microphone">Microphone</string>
     <string name="microphone_mode">Microphone Mode</string>
     <string name="microphone_automatic">Automatic</string>
+    <item type="string" name="microphone_automatic_summary">@string/microphone_automatic</item>
     <string name="microphone_always_right">Always Right</string>
     <string name="microphone_always_left">Always Left</string>
     <string name="answer_call">Answer call</string>
@@ -166,6 +170,7 @@
     <string name="reset_hook_offset">Reset Hook Offset</string>
     <string name="reset_hook_offset_description">This will clear the current hook offset and require you to go through the setup process again. Are you sure you want to continue?</string>
     <string name="reset">Reset</string>
+    <item type="string" name="equalizer_reset">@string/reset</item>
     <string name="hook_offset_reset_success">Hook offset has been reset. Redirecting to setup...</string>
     <string name="hook_offset_reset_failure">Failed to reset hook offset</string>
     <string name="irk_set_success">IRK has been set successfully</string>
@@ -179,6 +184,7 @@
     <string name="found_offset_restart_bluetooth">Please restart the Bluetooth process</string>
     <string name="digital_assistant">Digital Assistant</string>
     <string name="on">On</string>
+    <item type="string" name="automatic_connection_on">@string/on</item>
     <string name="camera_remote">Camera Remote</string>
     <string name="camera_control">Camera Control</string>
     <string name="camera_control_description">Capture a photo, start or stop recording, and more using either Press Once or Press and Hold. When using AirPods for camera actions, if you select Press Once, media control gestures will be unavailable, and if you select Press and Hold, listening mode and Digital Assistant gestures will be unavailable.</string>
@@ -202,6 +208,7 @@
     <string name="hearing_test_value_instruction">Please enter the loss values in dbHL</string>
     <string name="about">About</string>
     <string name="model_name">Model Name</string>
+    <string name="airpods_5_wireless_charging_model_name">AirPods 5 with Wireless Charging Case</string>
     <string name="model_number">Model Number</string>
     <string name="serial_number">Serial Number</string>
     <string name="version">Version</string>

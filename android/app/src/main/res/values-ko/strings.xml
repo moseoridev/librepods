@@ -11,6 +11,7 @@
     <string name="case_alt">케이스</string>
     <string name="name">이름</string>
     <string name="listening_mode">듣기 모드</string>
+    <string name="accessibility_noise_control">소음 제어</string>
     <string name="off">끔</string>
     <string name="transparency">주변음 허용</string>
     <string name="adaptive">적응형</string>
@@ -50,7 +51,9 @@
     <string name="head_gestures_details">말하거나 손을 사용할 필요 없이 머리를 위아래로 움직여 전화를 받거나 양옆으로 움직여 거절할 수 있습니다.</string>
     <string name="cancel">취소</string>
     <string name="settings_in_use">사용 중</string>
+    <string name="head_gestures_on_label">머리 제스처</string>
     <string name="settings_not_in_use">사용 안 함</string>
+    <string name="head_gestures_off_label">머리 제스처</string>
     <string name="volume_swipe">음량 쓸어넘기기</string>
     <string name="airpods_equalizer_description">AirPods은 Apple의 설계 및 엔지니어링을 바탕으로 음악, TV 프로그램, 영화 및 통화 사운드를 충실하게 재현합니다. 다른 사운드 프로필을 선호하는 경우, 사용자 설정을 통해 AirPods의 오디오 재현 방식을 맞춤 설정할 수 있습니다.</string>
     <string name="airpods_battery_lifespan">AirPods 배터리는 모든 충전식 배터리와 마찬가지로 제한된 수명을 지니고 있으며, 향후 서비스 또는 재활용이 필요할 수 있습니다.</string>
@@ -98,6 +101,7 @@
     <string name="microphone">마이크</string>
     <string name="microphone_mode">마이크</string>
     <string name="microphone_automatic">자동으로 AirPods 전환</string>
+    <string name="microphone_automatic_summary">자동</string>
     <string name="microphone_always_right">항상 오른쪽 AirPod</string>
     <string name="microphone_always_left">항상 왼쪽 AirPod</string>
     <string name="answer_call">전화 받기</string>
@@ -167,6 +171,7 @@
     <string name="reset_hook_offset">후킹 오프셋 초기화</string>
     <string name="reset_hook_offset_description">Bluetooth 후킹에 사용하는 위치 정보(오프셋)를 초기화합니다. 초기 설정을 다시 진행해야 합니다. 계속하시겠습니까?</string>
     <string name="reset">초기화</string>
+    <string name="equalizer_reset">재설정</string>
     <string name="hook_offset_reset_success">후킹 오프셋을 초기화했습니다. 초기 설정으로 이동합니다…</string>
     <string name="hook_offset_reset_failure">후킹 오프셋을 초기화하지 못했습니다</string>
     <string name="irk_set_success">IRK가 설정되었습니다</string>
@@ -180,6 +185,7 @@
     <string name="found_offset_restart_bluetooth">Bluetooth 프로세스를 다시 시작하세요</string>
     <string name="digital_assistant">디지털 어시스턴트</string>
     <string name="on">켬</string>
+    <string name="automatic_connection_on">자동</string>
     <string name="camera_remote">카메라 리모컨</string>
     <string name="camera_control">카메라 제어</string>
     <string name="camera_control_description">AirPods를 한 번 누르거나 길게 눌러 사진을 찍고 녹화를 시작하거나 중지할 수 있습니다. ‘한 번 누르기’를 카메라 제어에 사용하면 미디어 제어를, ‘길게 누르기’를 사용하면 듣기 모드 전환과 디지털 어시스턴트 실행을 해당 동작으로 사용할 수 없습니다.</string>
@@ -203,6 +209,7 @@
     <string name="hearing_test_value_instruction">청력 검사 결과의 청력 손실 값을 dB HL 단위로 입력하세요.</string>
     <string name="about">정보</string>
     <string name="model_name">모델명</string>
+    <string name="airpods_5_wireless_charging_model_name">AirPods 5(무선 충전)</string>
     <string name="model_number">모델 번호</string>
     <string name="serial_number">일련 번호</string>
     <string name="version">버전</string>
@@ -250,7 +257,7 @@
     <string name="app_enabled_in_xposed">Xposed에서 앱 활성화됨</string>
     <string name="subject">제목</string>
     <string name="describe_your_issue">문제를 설명해 주세요</string>
-    <string name="optimized_charging">최적화된 충전 한도</string>
+    <string name="optimized_charging">최적화된 배터리 충전</string>
     <string name="optimized_charging_description">AirPods는 일상적인 사용 패턴을 학습하여 최적화된 한도까지만 충전할지, 완전히 충전할지 결정할 수 있습니다. 충전 한도는 사용 패턴에 맞춰 조정되며 장기적으로 배터리 수명을 보호합니다.\n지원되지 않는 AirPods나 이전 펌웨어 버전에서는 이 설정이 적용되지 않을 수 있습니다.</string>
     <string name="enable_app_in_xposed_or_update_device">기기를 업데이트하거나 Xposed에서 LibrePods를 활성화한 후 앱을 다시 열어 계속하세요.</string>
     <string name="custom">사용자 설정</string>
@@ -304,9 +311,9 @@
     <string name="prox_idle_label">다른 기기에 연결되어 있지만 대기 중</string>
     <string name="prox_music_label">다른 기기에 연결되어 미디어 재생 중</string>
     <string name="recorder_description">AirPods의 고품질 마이크로 오디오를 녹음합니다.</string>
-    <string name="eq_low">저음</string>
-    <string name="eq_mid">중음</string>
-    <string name="eq_high">고음</string>
+    <string name="eq_low">저</string>
+    <string name="eq_mid">중</string>
+    <string name="eq_high">고</string>
     <string name="recordings">녹음 목록</string>
     <string name="start_recording">녹음 시작</string>
     <string name="stop_recording">녹음 중지</string>

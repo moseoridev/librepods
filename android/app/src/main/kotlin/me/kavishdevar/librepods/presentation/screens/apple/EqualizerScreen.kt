@@ -211,7 +211,7 @@ fun EqualizerScreen(
                         enabled = resetButtonEnabled.value
                     ) {
                         Text(
-                            text = stringResource(R.string.reset),
+                            text = stringResource(R.string.equalizer_reset),
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
