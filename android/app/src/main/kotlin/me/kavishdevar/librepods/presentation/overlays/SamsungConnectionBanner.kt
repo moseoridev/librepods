@@ -86,10 +86,9 @@ internal fun SamsungConnectionBanner(
         // backing measured 187px (62.33dp) tall on the S25, taller than the 58dp layout.
         modifier = Modifier.widthIn(max = 268.dp).height(BannerHeight),
         shape = RoundedCornerShape(26.dp),
-        // Easy Setup blurs `?android:colorBackground` behind the popup. App overlays
-        // cannot blur, so this is the rendered dark backing measured on the S25 capture.
-        // Light is unmeasured.
-        color = if (darkTheme) Color(0xFF3A3A3A) else Color(0xFFF2F2F4),
+        // Easy Setup color-grades a blurred backdrop. Match its measured backing brightness
+        // with a neutral tint after Android's 0.8 cap on the non-touchable overlay window.
+        color = if (darkTheme) Color(0xFF1B1B1E) else Color(0xFFDEDEE1),
     ) {
         Column(Modifier.padding(start = 22.dp, end = 22.dp, top = 12.dp)) {
             Text(
