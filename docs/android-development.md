@@ -75,11 +75,13 @@ Maintainer-local data is under `/Users/moseoridev/programming/android/librepods`
 
 | Purpose | Current location |
 | --- | --- |
-| Current evidence | `/Users/moseoridev/programming/android/librepods/evidence` (active-investigation artifacts and reusable helper scripts) |
+| Current evidence | [Local evidence index](/Users/moseoridev/programming/android/librepods/evidence/README.md) |
 | Native Settings-route launcher and current capture helpers | [nativeCapture](/Users/moseoridev/programming/android/librepods/nativeCapture/launcher/README.md) |
 | Standalone Compose fixture | [settingsReferenceHarness](/Users/moseoridev/programming/android/librepods/settingsReferenceHarness/README.md) |
 | User-supplied iOS screenshot/archive/OCR inputs | `/Users/moseoridev/programming/android/librepods/designReference/ios-airpods/`, one folder per capture set named `YYYY-MM-DD-<device>-<purpose>` (for example [2026-09-21-airpods5-en-settings-catalog](/Users/moseoridev/programming/android/librepods/designReference/ios-airpods/2026-09-21-airpods5-en-settings-catalog/README.md) and [2026-12-07-airpods5-ko-wording-one-bud-charging](/Users/moseoridev/programming/android/librepods/designReference/ios-airpods/2026-12-07-airpods5-ko-wording-one-bud-charging/README.md)). Each README states why the set was captured. |
 | Widget source tools and retained launcher/vendor inputs | [widget tools](/Users/moseoridev/programming/android/librepods/widgetReferenceHarness/README.md), [vendor index](/Users/moseoridev/programming/android/librepods/samsungBatteryInvestigation/README.md) |
+
+Before concluding that data is unavailable or asking for hardware, search the evidence tree by content type (HCI btsnoop, app packet log, logcat, bugreport or screen capture) and read the capture's conditions and coverage. Add a row to the local index for every new capture you save.
 
 The current private bridge uses Frida17.25.2 and reviewed, unmerged PR410/PR407 adaptations; Settings alone disables JVMTI. Its source/patches are retained, but these are experimental investigation tools, not product dependencies or proof of general Android17 stability.
 
