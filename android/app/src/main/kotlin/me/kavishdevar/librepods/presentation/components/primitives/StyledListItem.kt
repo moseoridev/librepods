@@ -69,6 +69,7 @@ import me.kavishdevar.librepods.data.app.ColorStyle
 import me.kavishdevar.librepods.data.app.DesignSystem
 import me.kavishdevar.librepods.presentation.design.LocalDesign
 import me.kavishdevar.librepods.ui.components.settingsEdgeBackground
+import me.kavishdevar.librepods.ui.components.settingsRowClickable
 import me.kavishdevar.librepods.ui.theme.SettingsStyle
 import me.kavishdevar.librepods.presentation.design.sectionHeader
 import me.kavishdevar.librepods.presentation.icons.LocalIcons
@@ -812,7 +813,11 @@ private fun StyledListItemContent(
             val pressedColor = MaterialTheme.colorScheme.surfaceContainerLow
 
             var backgroundColor by remember(surfaceColor) { mutableStateOf(surfaceColor) }
-            val animatedBackgroundColor by animateColorAsState(targetValue = backgroundColor, animationSpec = tween(durationMillis = 500))
+            val samsung = design.system == DesignSystem.Samsung
+            val rowColor = if (samsung) surfaceColor else animateColorAsState(
+                targetValue = backgroundColor,
+                animationSpec = tween(durationMillis = 500),
+            ).value
 
             val trailingContentDefault: @Composable () -> Unit = {
                 if (trailingContent == null) {
@@ -860,7 +865,7 @@ private fun StyledListItemContent(
             val currentEnabled by rememberUpdatedState(enabled)
             // Keep the original edge fills where they meet the antialiased group outline.
             val usesGroupBackground = index > 0 && index < count - 1 &&
-                groupSurface == animatedBackgroundColor && groupSurface.alpha == 1f
+                groupSurface == rowColor && groupSurface.alpha == 1f
             val background = if (usesGroupBackground) {
                 Modifier
             } else {
@@ -870,34 +875,33 @@ private fun StyledListItemContent(
                     index == count - 1 -> RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)
                     else -> RectangleShape
                 }
-                if (groupSurface.isSpecified) Modifier.settingsEdgeBackground(animatedBackgroundColor, shape)
-                else Modifier.background(animatedBackgroundColor, shape)
+                if (groupSurface.isSpecified) Modifier.settingsEdgeBackground(rowColor, shape)
+                else Modifier.background(rowColor, shape)
             }
-            Column (
-                modifier = background
-                    .pointerInput(onClick != null, surfaceColor, pressedColor) {
-                        if (onClick != null) {
-                            detectTapGestures(
-                                onPress = {
-                                    if (currentEnabled) {
-                                        backgroundColor = pressedColor
-                                        tryAwaitRelease()
-                                        backgroundColor = surfaceColor
-                                    }
-                                },
-                                onTap = {
-                                    if (currentEnabled) {
-                                        scope.launch {
-                                            haptics.performHapticFeedback(
-                                                HapticFeedbackType.ContextClick
-                                            )
-                                        }
-                                        currentClick?.invoke()
-                                    }
-                                }
-                            )
-                        }
-                    }
+            val clickWithHaptic: () -> Unit = {
+                if (currentEnabled) {
+                    scope.launch { haptics.performHapticFeedback(HapticFeedbackType.ContextClick) }
+                    currentClick?.invoke()
+                }
+            }
+            val input = when {
+                onClick == null -> Modifier
+                samsung -> Modifier.settingsRowClickable(enabled, clickWithHaptic)
+                else -> Modifier.pointerInput(surfaceColor, pressedColor) {
+                    detectTapGestures(
+                        onPress = {
+                            if (currentEnabled) {
+                                backgroundColor = pressedColor
+                                tryAwaitRelease()
+                                backgroundColor = surfaceColor
+                            }
+                        },
+                        onTap = { clickWithHaptic() },
+                    )
+                }
+            }
+            Column(
+                modifier = background.then(input)
                     .heightIn(min = height)
                     .padding(start = if (leadingContentWidth.value == 0.dp) 16.dp else 8.dp, end = if (trailingContentWidth.value == 0.dp) 16.dp else 8.dp)
             ) {

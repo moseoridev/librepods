@@ -69,4 +69,6 @@ Audit checkpoint:44 files (41 Kotlin) at base `2db4875`. `a` = vendor/framework 
 
 ## Integration and verification boundary
 
+Generic Samsung `StyledListItem` callers opt into `settingsRowClickable`. It applies the ordinary Manager row role (`wm.k1.c/d → nw.w.i → nw.x0/nw.s0`), with 0.98 content scale and unscaled feedback. The source curves press over 100 ms and release over 350 ms. The caller keeps its resting surface, layout, action and haptic. On the S25, the Manager App Settings Permissions row and a generic LibrePods row had identical flat-fill samples at rest, held, and after cancel in dark and light.
+
 Public primitives do not depend on the app ViewModel, Bluetooth, model enums or app resources. Optional Samsung font/window behavior has explicit fallbacks. Caller options, text, item counts and artwork remain generic. Geometry/source matching is not proof of arbitrary state, accessibility hit-bound, theme, locale, animation, firmware-command or battery parity. Cold profile/cache candidates were rejected; no timing patch or pixel/density compensation is retained.
