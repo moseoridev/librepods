@@ -193,10 +193,12 @@ fun AppAppearanceSettingsScreen(
                 onClick = navigateToAppColorSettingsScreen
             )
 
-            StyledListItem(
-                contentText = stringResource(R.string.blur_and_glass_effects),
-                onClick = navigateToHazeSettingsScreen
-            )
+            if (designSystem != DesignSystem.Samsung) {
+                StyledListItem(
+                    contentText = stringResource(R.string.blur_and_glass_effects),
+                    onClick = navigateToHazeSettingsScreen
+                )
+            }
 
             Spacer(modifier = Modifier.height(bottomPadding))
         }
